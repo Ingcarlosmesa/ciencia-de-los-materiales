@@ -1,3 +1,4 @@
+<!doctype html>
 <title>Laboratorio de Metalurgia Virtual</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,7 +110,207 @@ footer { margin-top: 30px; color: var(--muted); font-size: 13px; max-width: 80ch
 </div>
 
 <script>
-/*MODELS*/
+// ===== Modelos puros (sin DOM) =====
+const R = 8.314, F = 96485;
+function interp(pts, x) { // piecewise linear y(x), pts sorted by x
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
+  return pts[pts.length - 1][1];
+}
+function invert(pts, y) { // x where piecewise curve = y (first segment containing y)
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    if ((y - y0) * (y - y1) <= 0 && y0 !== y1) return x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+  }
+  return null;
+}
+const lever = (c, c1, c2) => (c2 - c) / (c2 - c1); // fraction of phase 1
+
+// ---------- Fe–Fe3C ----------
+const FE = {
+  A3: [[0, 912], [0.2, 850], [0.4, 795], [0.6, 755], [0.76, 727]],
+  ACM: [[0.76, 727], [1.0, 795], [1.4, 900], [1.8, 1020], [2.14, 1147]],
+  LIQL: [[0, 1538], [0.53, 1493], [1.5, 1405], [2.5, 1310], [3.4, 1235], [4.3, 1147]],
+  LIQR: [[4.3, 1147], [5.5, 1205], [6.67, 1252]],
+  SOL: [[0.17, 1493], [0.8, 1410], [1.5, 1300], [2.14, 1147]],
+};
+function feAlphaC(T) { return T >= 727 ? 0.022 * (912 - T) / 185 : 0.022 - 0.014 * (727 - T) / 327; }
+function feLiq(c) { return c <= 4.3 ? interp(FE.LIQL, c) : interp(FE.LIQR, c); }
+function feClassify(c, T) {
+  const r = { name: "", phases: [], micro: null };
+  if (T >= feLiq(c)) { r.name = "L (líquido)"; r.phases = [["L", c, 1]]; return r; }
+  if (T > 1493 && c < 0.53) {
+    const cd = Math.max(0, 0.09 * (1538 - T) / 45), cl = invert(FE.LIQL, T);
+    if (c <= cd) { r.name = "δ (ferrita δ, BCC)"; r.phases = [["δ", c, 1]]; return r; }
+    const w = lever(c, cd, cl); r.name = "L + δ"; r.phases = [["δ", cd, w], ["L", cl, 1 - w]]; return r;
+  }
+  if (T >= 1147) {
+    if (c > 4.3) { const cl = invert(FE.LIQR, T); const w = lever(c, cl, 6.67);
+      r.name = "L + Fe₃C"; r.phases = [["L", cl, w], ["Fe₃C", 6.67, 1 - w]]; return r; }
+    const cs = invert(FE.SOL, Math.min(T, 1493)) ?? 0.17;
+    if (c <= cs) { r.name = "γ (austenita, FCC)"; r.phases = [["γ", c, 1]]; return r; }
+    const cl = invert(FE.LIQL, T); const w = lever(c, cs, cl);
+    r.name = "L + γ"; r.phases = [["γ", cs, w], ["L", cl, 1 - w]]; return r;
+  }
+  if (T >= 727) {
+    const ca = feAlphaC(T);
+    if (T <= 912 && c <= ca) { r.name = "α (ferrita, BCC)"; r.phases = [["α", c, 1]]; return r; }
+    if (c <= 0.76) {
+      if (T >= interp(FE.A3, c) || T > 912) { r.name = "γ (austenita, FCC)"; r.phases = [["γ", c, 1]]; return r; }
+      const cg = invert(FE.A3, T); const w = lever(c, ca, cg);
+      r.name = "α + γ"; r.phases = [["α", ca, w], ["γ", cg, 1 - w]]; return r;
+    }
+    if (c <= 2.14 && T >= interp(FE.ACM, c)) { r.name = "γ (austenita, FCC)"; r.phases = [["γ", c, 1]]; return r; }
+    const cg = invert(FE.ACM, T); const w = lever(c, cg, 6.67);
+    r.name = "γ + Fe₃C"; r.phases = [["γ", cg, w], ["Fe₃C", 6.67, 1 - w]]; return r;
+  }
+  const ca = feAlphaC(T);
+  if (c <= ca) { r.name = "α (ferrita, BCC)"; r.phases = [["α", c, 1]]; return r; }
+  const w = lever(c, ca, 6.67);
+  r.name = "α + Fe₃C"; r.phases = [["α", ca, w], ["Fe₃C", 6.67, 1 - w]];
+  if (c > 0.022 && c < 0.76) { const wp = (c - 0.022) / (0.76 - 0.022); r.micro = [["α proeutectoide", 1 - wp], ["Perlita", wp]]; }
+  else if (c >= 0.76 && c <= 2.14) { const wf = (c - 0.76) / (6.67 - 0.76); r.micro = [["Fe₃C proeutectoide", wf], ["Perlita", 1 - wf]]; }
+  else if (c > 2.14) r.micro = [["Ledeburita transformada + Fe₃C (fundición blanca)", 1]];
+  return r;
+}
+
+// ---------- TTT / enfriamiento continuo (eutectoide 1080) ----------
+const PS = [[715, 900], [690, 40], [650, 2.2], [600, 0.9], [540, 0.6], [500, 0.9], [450, 2.5], [400, 8], [350, 25], [300, 90], [250, 400], [225, 900]];
+const PF = [[715, 1e4], [690, 600], [650, 22], [600, 7], [540, 4.5], [500, 7], [450, 25], [400, 90], [350, 400], [300, 1800], [250, 9000], [225, 2e4]];
+function logInterpT(pts, T) { const p = pts.map(([t, s]) => [t, Math.log10(s)]).reverse(); return 10 ** interp(p, T); }
+const MS = 220;
+function avramiAt(T) { // n, k from TTT start (1%) and finish (99%) times
+  const t1 = logInterpT(PS, T), t99 = logInterpT(PF, T);
+  const n = Math.log(Math.log(100) / -Math.log(0.99)) / Math.log(t99 / t1);
+  const k = -Math.log(0.99) / t1 ** n; return { n, k, t1, t99 };
+}
+function coolSim(rate, T0 = 800, slow = 1.6) {
+  // regla de aditividad (tiempo ficticio), sólo perlita 727–520 °C; martensita bajo Ms
+  let t = 0, T = T0, X = 0, sumT = 0, wsum = 0; const path = [], dt0 = 0.002;
+  while (T > 25 && t < 2e5) {
+    const dt = Math.max(dt0, 0.5 / rate); t += dt; T = T0 - rate * t;
+    if (T < 727 && T > 520 && X < 0.999) {
+      const { n, k } = avramiAt(T); const ke = k / slow ** n;
+      const te = X > 0 ? (-Math.log(1 - X) / ke) ** (1 / n) : 0;
+      const Xn = 1 - Math.exp(-ke * (te + dt) ** n); sumT += (Xn - X) * T; wsum += Xn - X; X = Math.min(1, Xn);
+    }
+    if (path.length < 4000) path.push([t, T, X]);
+  }
+  const Tavg = wsum > 0 ? sumT / wsum : 650;
+  const Xm = 1 - X; const Hp = Math.max(15, Math.min(42, 15 + 0.12 * (727 - Tavg)));
+  return { Xp: X, Xm, Tavg, HRC: X * Hp + Xm * 65, path };
+}
+
+// ---------- Difusión / cementación ----------
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+function erfinv(y) { let lo = 0, hi = 6; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (erf(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; }
+const DC = (TC, D0 = 2.3e-5, Q = 148000) => D0 * Math.exp(-Q / (R * (TC + 273.15)));
+
+// ---------- Schaeffler ----------
+const SCH = { iso: [[13, 10, 1.05, 0], [14.5, 8.92, 1.02, 5], [16.5, 7.48, 0.98, 10], [17.5, 6.76, 0.906, 20], [18.5, 6.04, 0.711, 40], [19.5, 5.32, 0.395, 80], [20.5, 4.6, 0.12, 100]] };
+function lineY(p, q, x) { return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); }
+function schClassify(x, y) {
+  const isoY = ([x0, y0, m]) => y0 + m * (x - x0);
+  const yB = lineY([13, 10], [20.5, 4.6], x), yBot = lineY([10.5, 6.5], [20.5, 4.6], x);
+  if (x <= 13 && y >= 18 - 8 * x / 13) return { name: "Austenita (A)", f: 0 };
+  if (x > 13 && y >= isoY(SCH.iso[0])) return { name: "Austenita (A)", f: 0 };
+  const inAF = (x >= 20.5 && y >= isoY(SCH.iso[6])) || (x > 13 && x < 20.5 && y >= yB);
+  if (inAF) {
+    let f = 100;
+    for (let i = 0; i < SCH.iso.length - 1; i++) {
+      const a = SCH.iso[i], b = SCH.iso[i + 1];
+      const ya = x >= a[0] ? isoY(a) : null, yb = x >= b[0] ? isoY(b) : yB;
+      if (ya !== null && y <= ya && y >= yb) { f = a[3] + (b[3] - a[3]) * (ya - y) / Math.max(1e-6, ya - yb); break; }
+    }
+    return { name: "Austenita + ferrita (A + F)", f };
+  }
+  if (x >= 20.5) return { name: "Ferrita (F)", f: 100 };
+  const xMF = 10.5 - (6.5 - y) * (2 / 6.5); // M | M+F (y ≤ 6.5)
+  const xFF = 20.5 - (4.6 - y) * (2 / 4.6);  // M+F | F
+  if (x <= 10.5 && y >= 9 - 2.5 * x / 10.5) return { name: "Austenita + martensita (A + M)", f: 0 };
+  if (x > 10.5 && x <= 13 && y >= lineY([10.5, 6.5], [13, 10], x)) return { name: "Austenita + martensita (A + M)", f: 0 };
+  if (x > 10.5 && y >= yBot) return { name: "A + M + F", f: 5 };
+  if (y <= 6.5 && x > xMF) return x > xFF && y <= 4.6 ? { name: "Ferrita (F)", f: 100 } : { name: "Martensita + ferrita (M + F)", f: 50 };
+  return { name: "Martensita (M)", f: 0 };
+}
+
+// ---------- Polarización ----------
+function polI(E, Epit) { // log10 i (A/cm²)
+  let lg;
+  if (E < -0.55) lg = -6 - (-0.55 - E) * 8;
+  else if (E <= -0.25) lg = -6 + (E + 0.55) / 0.3 * 4;
+  else if (E <= -0.12) lg = -2 - (E + 0.25) / 0.13 * 3;
+  else if (E <= 0.95) lg = -5;
+  else lg = -5 + (E - 0.95) / 0.35 * 3.5;
+  if (Epit !== null && E > Epit && E <= 0.95) lg = Math.max(lg, -5 + (E - Epit) / 0.25 * 3.8);
+  return Math.min(lg, 0);
+}
+const corrRate = (i, M = 55.85, n = 2, rho = 7.9) => i * M / (n * F * rho) * 3.156e7 * 1e4; // µm/año
+
+// ---------- Al–Cu ----------
+const ALCU = { SOLV: [[0, 0], [0.1, 200], [0.2, 250], [0.45, 300], [0.85, 350], [1.5, 400], [2.4, 450], [4.0, 500], [5.65, 548]],
+  LIQ: [[0, 660], [10, 632], [20, 602], [33.2, 548]], SOLI: [[0, 660], [2.5, 615], [5.65, 548]] };
+function alcuClassify(c, T) {
+  if (T >= interp(ALCU.LIQ, c)) return { name: "L", ph: [["L", c, 1]] };
+  if (T >= 548) { const cs = invert(ALCU.SOLI, T), cl = invert(ALCU.LIQ, T);
+    if (c <= cs) return { name: "α (solución sólida)", ph: [["α", c, 1]] };
+    const w = lever(c, cs, cl); return { name: "α + L", ph: [["α", cs, w], ["L", cl, 1 - w]] }; }
+  const ca = invert(ALCU.SOLV, Math.max(T, 0.0001)) ?? 0;
+  if (c <= ca) return { name: "α (solución sólida)", ph: [["α", c, 1]] };
+  if (c > 33.2) return { name: "θ + L / θ (fuera del rango del simulador)", ph: [] };
+  const w = lever(c, ca, 54); return { name: "α + θ (Al₂Cu)", ph: [["α", ca, w], ["θ", 54, 1 - w]] };
+}
+function aging(TC, th) {
+  const T = TC + 273.15, tp = 8 * Math.exp(130000 / R * (1 / T - 1 / 463));
+  const Hp = 135 - 0.2125 * (TC - 150), x = Math.log10(th / tp);
+  const H = 70 + (Hp - 70) * Math.exp(-((x < 0 ? x / 1.0 : x / 1.3) ** 2));
+  return { tp, Hp, H, x };
+}
+
+// ---------- Pourbaix Cu ----------
+function pourbaix(L) {
+  const pt1 = (0.134 - 0.0296 * L) / 0.0592, pt2 = (7.89 - L) / 2, pa = 18.83 + L;
+  const lines = {
+    cu2cu: pH => 0.337 + 0.0296 * L, cu2ocu: pH => 0.471 - 0.0592 * pH, cuocu2o: pH => 0.669 - 0.0592 * pH,
+    cu2cu2o: pH => 0.203 + 0.0592 * pH + 0.0592 * L, hcu2o: pH => 1.784 - 0.1183 * pH + 0.0592 * L };
+  return { pt1, pt2, pa, lines };
+}
+function pbClassify(pH, E, L) {
+  const P = pourbaix(L), l = P.lines;
+  const Eimm = pH < P.pt1 ? l.cu2cu(pH) : l.cu2ocu(pH);
+  if (E < Eimm) return ["Cu", "Inmunidad"];
+  if (pH < P.pt1) return ["Cu²⁺", "Corrosión"];
+  if (pH < P.pt2) return E > l.cu2cu2o(pH) ? ["Cu²⁺", "Corrosión"] : ["Cu₂O", "Pasividad"];
+  if (pH < P.pa) return E > l.cuocu2o(pH) ? ["CuO", "Pasividad"] : ["Cu₂O", "Pasividad"];
+  return E > l.hcu2o(pH) ? ["HCuO₂⁻", "Corrosión"] : ["Cu₂O", "Pasividad"];
+}
+
+// ---------- Pb–Sn ----------
+const PBSN = { LL: [[0, 327], [30, 260], [61.9, 183]], LR: [[61.9, 183], [80, 205], [100, 232]],
+  SA: [[0, 327], [18.3, 183]], SB: [[97.8, 183], [100, 232]], VA: [[0, 0], [2, 25], [6, 100], [12, 150], [18.3, 183]], VB: [[97.8, 183], [99, 100], [99.5, 25], [100, 0]] };
+function pbsnClassify(c, T) {
+  const liq = c <= 61.9 ? interp(PBSN.LL, c) : interp(PBSN.LR, c);
+  if (T >= liq) return { name: "L", ph: [["L", c, 1]] };
+  if (T >= 183) {
+    if (c <= 61.9) { const ca = invert(PBSN.SA, T), cl = invert(PBSN.LL, T);
+      if (c <= ca) return { name: "α (rica en Pb)", ph: [["α", c, 1]] };
+      const w = lever(c, ca, cl); return { name: "α + L", ph: [["α", ca, w], ["L", cl, 1 - w]] }; }
+    const cb = invert(PBSN.SB, T), cl = invert(PBSN.LR, T);
+    if (c >= cb) return { name: "β (rica en Sn)", ph: [["β", c, 1]] };
+    const w = lever(c, cl, cb); return { name: "β + L", ph: [["L", cl, w], ["β", cb, 1 - w]] };
+  }
+  const ca = invert(PBSN.VA, T), cb = invert(PBSN.VB, T);
+  if (c <= ca) return { name: "α (rica en Pb)", ph: [["α", c, 1]] };
+  if (c >= cb) return { name: "β (rica en Sn)", ph: [["β", c, 1]] };
+  const w = lever(c, ca, cb); const r = { name: "α + β", ph: [["α", ca, w], ["β", cb, 1 - w]] };
+  if (c > 18.3 && c < 61.9) r.micro = [["α primaria", (61.9 - c) / (61.9 - 18.3)], ["Eutéctico (α+β)", (c - 18.3) / (61.9 - 18.3)]];
+  else if (c >= 61.9 && c < 97.8) r.micro = [["β primaria", (c - 61.9) / (97.8 - 61.9)], ["Eutéctico (α+β)", (97.8 - c) / (97.8 - 61.9)]];
+  return r;
+}
+if (typeof module !== "undefined") module.exports = { feClassify, coolSim, DC, erf, erfinv, schClassify, polI, corrRate, alcuClassify, aging, pbClassify, pourbaix, pbsnClassify, avramiAt };
+
 </script>
 <script>
 // ===== Utilidades de interfaz =====
