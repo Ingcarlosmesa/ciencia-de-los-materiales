@@ -16,3 +16,10 @@ Revisión de 650 simulaciones del Laboratorio de Materiales No Metálicos (13 ba
 ## Estado
 
 Versión de trabajo. Las referencias deben verificarse con su DOI antes de la versión final.
+
+## Simuladores
+
+- `simuladores/laboratorio_materiales_no_metalicos.html`: Laboratorio de Materiales No Metálicos (polímeros, cerámicos, vidrio, compuestos).
+- `simuladores/laboratorio_metalurgia_virtual.html`: Laboratorio de Metalurgia Virtual.
+
+Abra cualquiera de los dos archivos en un navegador; no necesitan instalación.

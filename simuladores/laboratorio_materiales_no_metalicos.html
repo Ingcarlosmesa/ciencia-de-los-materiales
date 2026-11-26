@@ -1,0 +1,658 @@
+<title>Laboratorio de Materiales No Metálicos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#f5f3ee;--panel:#fdfcf9;--fg:#1d2220;--muted:#5d6560;--line:#dcd7cb;--chip:#ebe6da;
+  --poly:#0f7a68;--cer:#b5532a;--comp:#3d5bb5;--acc:var(--poly);
+  --good:#2f7d32;--warn:#b7791f;--bad:#b3261e;
+  --s1:#0f7a68;--s2:#b5532a;--s3:#3d5bb5;--s4:#8a4fb0;--s5:#b08900;--s6:#5d6560;
+  --grid:#e4e0d6;--axis:#8a908b;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121614;--panel:#1a201d;--fg:#e6eae6;--muted:#9aa49d;--line:#2c3531;--chip:#252d29;
+  --poly:#43c2a8;--cer:#e98b5f;--comp:#8ea6f0;--good:#6cc070;--warn:#e8b04a;--bad:#ff8a80;
+  --s1:#43c2a8;--s2:#e98b5f;--s3:#8ea6f0;--s4:#c79ae6;--s5:#e3c04f;--s6:#9aa49d;
+  --grid:#27302c;--axis:#6f7a74;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614;--panel:#1a201d;--fg:#e6eae6;--muted:#9aa49d;--line:#2c3531;--chip:#252d29;
+  --poly:#43c2a8;--cer:#e98b5f;--comp:#8ea6f0;--good:#6cc070;--warn:#e8b04a;--bad:#ff8a80;
+  --s1:#43c2a8;--s2:#e98b5f;--s3:#8ea6f0;--s4:#c79ae6;--s5:#e3c04f;--s6:#9aa49d;
+  --grid:#27302c;--axis:#6f7a74;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header h1{font:600 clamp(22px,4vw,30px)/1.15 "IBM Plex Serif",Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:75ch}
+.eyebrow{font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tabs,.benches{display:flex;flex-wrap:wrap;gap:8px}
+.tab{border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:10px 16px;border-radius:999px;font:600 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.bench{border:1px solid var(--line);background:transparent;color:var(--muted);padding:6px 12px;border-radius:8px;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer}
+.bench[aria-selected=true]{color:var(--fg);border-color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{font:600 17px "IBM Plex Serif",Georgia,serif;margin:0}
+.panel h3{font:600 13px "IBM Plex Sans",sans-serif;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl label{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.ctl label b{color:var(--fg);font:500 13px "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+select,input[type=range]{width:100%}
+select{font:14px "IBM Plex Sans",sans-serif;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+input[type=range]{accent-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 8px;font:500 13px "IBM Plex Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+canvas{width:100%;display:block;border-radius:8px;background:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi b{font:500 18px "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.verdict{border-left:4px solid var(--acc);padding:8px 12px;background:var(--bg);border-radius:0 8px 8px 0;font-size:14px}
+.verdict.good{border-color:var(--good)}.verdict.warn{border-color:var(--warn)}.verdict.bad{border-color:var(--bad)}
+details{border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+summary{cursor:pointer;padding:8px 12px;font-weight:600;font-size:14px}
+details .steps{padding:0 12px 12px;font:13px/1.6 "IBM Plex Mono",monospace;overflow-x:auto}
+details .steps div{white-space:pre-wrap}
+.think{font-size:14px;color:var(--muted)}
+.think b{color:var(--fg)}
+.src{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+footer{color:var(--muted);font-size:12px;max-width:90ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Ciencia de Materiales · Unidad 3 · Diversidad de materiales</div>
+    <h1>Laboratorio de Materiales No Metálicos</h1>
+    <p>Simulador didáctico de polímeros, cerámicos y compuestos. Cada banco plantea una pregunta de ingeniería, permite mover las variables y muestra el cálculo paso a paso.</p>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <nav class="benches" role="tablist" id="benches"></nav>
+  <main id="stage"></main>
+  <footer>Datos marcados <b>[N]</b>: J. Newell, <i>Ciencia de Materiales: Aplicaciones en Ingeniería</i> (fuentes del cuaderno del curso). Datos marcados <b>[T]</b>: valores típicos de manuales de ingeniería, usados donde el texto no da cifra. Los modelos son simplificaciones didácticas: sirven para entender tendencias, no para diseñar.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const R=8.314;
+const fmt=(x,d=2)=>{if(!isFinite(x))return'—';const a=Math.abs(x);if(a!==0&&(a>=1e5||a<1e-3))return x.toExponential(2).replace('e','×10^');return x.toLocaleString('es-CO',{maximumFractionDigits:d,minimumFractionDigits:0})};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* ---------- UI helpers ---------- */
+function el(tag,attrs,html){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='class')e.className=attrs[k];else e.setAttribute(k,attrs[k])}if(html!=null)e.innerHTML=html;return e}
+function slider(parent,o){ // o:{id,label,min,max,step,value,unit,fmt}
+  const w=el('div',{class:'ctl'});const lb=el('label',{for:o.id});const sp=el('span',null,o.label);const b=el('b');lb.append(sp,b);
+  const inp=el('input',{type:'range',id:o.id,min:o.min,max:o.max,step:o.step,value:o.value});
+  const upd=()=>{b.textContent=(o.fmt?o.fmt(+inp.value):fmt(+inp.value,3))+(o.unit?' '+o.unit:'')};
+  inp.addEventListener('input',()=>{upd();o.on&&o.on()});upd();w.append(lb,inp);parent.append(w);return inp}
+function select(parent,o){const w=el('div',{class:'ctl'});const lb=el('label',{for:o.id},'<span>'+o.label+'</span>');
+  const s=el('select',{id:o.id});o.options.forEach(([v,t])=>{const op=el('option',{value:v},t);s.append(op)});if(o.value!=null)s.value=o.value;
+  s.addEventListener('change',()=>o.on&&o.on());w.append(lb,s);parent.append(w);return s}
+function seg(parent,o){const w=el('div',{class:'ctl'});if(o.label)w.append(el('label',null,'<span>'+o.label+'</span>'));const g=el('div',{class:'seg'});
+  let val=o.value;const bs=o.options.map(([v,t])=>{const b=el('button',{type:'button','aria-pressed':v===val},t);b.addEventListener('click',()=>{val=v;bs.forEach(x=>x.setAttribute('aria-pressed',x===b));o.on&&o.on()});g.append(b);return b});
+  w.append(g);parent.append(w);return{get value(){return val}}}
+function kpis(parent){const k=el('div',{class:'kpis'});parent.append(k);return list=>{k.innerHTML=list.map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join('')}}
+function verdict(parent){const v=el('div',{class:'verdict'});parent.append(v);return (cls,html)=>{v.className='verdict '+(cls||'');v.innerHTML=html}}
+function steps(parent){const d=el('details');d.open=true;d.append(el('summary',null,'Desarrollo paso a paso'));const s=el('div',{class:'steps'});d.append(s);parent.append(d);return lines=>{s.innerHTML=lines.map(l=>`<div>${l}</div>`).join('')}}
+function canvas(parent,h){const c=el('canvas');c.height=h;c.style.height=h+'px';parent.append(c);return c}
+function legend(parent){const l=el('div',{class:'legend'});parent.append(l);return items=>{l.innerHTML=items.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}}
+
+function prep(c){const dpr=window.devicePixelRatio||1;const w=c.clientWidth||600,h=+c.style.height.replace('px','');c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+/* line plot */
+function plot(c,o){
+  const {g,w,h}=prep(c);const m={l:58,r:14,t:14,b:42};const W=w-m.l-m.r,H=h-m.t-m.b;
+  const fg=css('--fg'),mu=css('--muted'),gr=css('--grid'),ax=css('--axis');
+  const lx=!!o.logx,ly=!!o.logy;const tx=v=>lx?Math.log10(v):v,ty=v=>ly?Math.log10(v):v;
+  const x0=tx(o.xmin),x1=tx(o.xmax),y0=ty(o.ymin),y1=ty(o.ymax);
+  const X=v=>m.l+(tx(v)-x0)/(x1-x0)*W,Y=v=>m.t+H-(ty(v)-y0)/(y1-y0)*H;
+  g.font='11px "IBM Plex Mono",monospace';g.lineWidth=1;
+  // bands
+  (o.bands||[]).forEach(b=>{g.fillStyle=b.color;g.globalAlpha=.14;if(b.y){g.fillRect(m.l,Y(b.y[1]),W,Y(b.y[0])-Y(b.y[1]))}else{g.fillRect(X(b.x[0]),m.t,X(b.x[1])-X(b.x[0]),H)}g.globalAlpha=1;if(b.label){g.fillStyle=mu;g.fillText(b.label,b.y?m.l+6:X(b.x[0])+4,b.y?Y(b.y[1])+12:m.t+12)}});
+  // grid + ticks
+  const ticks=(a,b,log)=>{if(log){const r=[];for(let k=Math.ceil(a);k<=Math.floor(b);k++)r.push(Math.pow(10,k));return r}const span=b-a,st=Math.pow(10,Math.floor(Math.log10(span/5)));const mult=[1,2,5,10].find(q=>span/(st*q)<=6)||10;const s=st*mult;const r=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)r.push(+v.toFixed(10));return r};
+  g.strokeStyle=gr;g.fillStyle=mu;
+  ticks(x0,x1,lx).forEach(v=>{const x=X(v);g.beginPath();g.moveTo(x,m.t);g.lineTo(x,m.t+H);g.stroke();g.textAlign='center';g.fillText(lx?fmt(v,3):fmt(v,3),x,m.t+H+15)});
+  ticks(y0,y1,ly).forEach(v=>{const y=Y(v);g.beginPath();g.moveTo(m.l,y);g.lineTo(m.l+W,y);g.stroke();g.textAlign='right';g.fillText(ly?('10^'+Math.round(Math.log10(v))):fmt(v,3),m.l-6,y+4)});
+  g.strokeStyle=ax;g.beginPath();g.moveTo(m.l,m.t);g.lineTo(m.l,m.t+H);g.lineTo(m.l+W,m.t+H);g.stroke();
+  g.fillStyle=mu;g.textAlign='center';g.font='12px "IBM Plex Sans",sans-serif';g.fillText(o.xlabel||'',m.l+W/2,h-6);
+  g.save();g.translate(13,m.t+H/2);g.rotate(-Math.PI/2);g.fillText(o.ylabel||'',0,0);g.restore();
+  g.save();g.beginPath();g.rect(m.l,m.t,W,H);g.clip();
+  (o.vlines||[]).forEach(v=>{if(v.x<o.xmin||v.x>o.xmax)return;g.strokeStyle=v.color||ax;g.setLineDash([4,4]);g.beginPath();g.moveTo(X(v.x),m.t);g.lineTo(X(v.x),m.t+H);g.stroke();g.setLineDash([]);if(v.label){g.fillStyle=v.color||mu;g.font='11px "IBM Plex Sans",sans-serif';g.textAlign='left';g.fillText(v.label,X(v.x)+4,m.t+12+(v.dy||0))}});
+  (o.hlines||[]).forEach(v=>{g.strokeStyle=v.color||ax;g.setLineDash([4,4]);g.beginPath();g.moveTo(m.l,Y(v.y));g.lineTo(m.l+W,Y(v.y));g.stroke();g.setLineDash([]);if(v.label){g.fillStyle=v.color||mu;g.font='11px "IBM Plex Sans",sans-serif';g.textAlign='right';g.fillText(v.label,m.l+W-4,Y(v.y)-4)}});
+  (o.series||[]).forEach(s=>{g.strokeStyle=s.color;g.lineWidth=s.width||2;g.setLineDash(s.dash||[]);g.beginPath();let first=true;s.pts.forEach(([x,y])=>{if(!isFinite(y)||(ly&&y<=0)){first=true;return}const px=X(x),py=Y(y);if(first){g.moveTo(px,py);first=false}else g.lineTo(px,py)});g.stroke();g.setLineDash([])});
+  (o.points||[]).forEach(p=>{g.fillStyle=p.color||fg;g.beginPath();g.arc(X(p.x),Y(p.y),p.r||5,0,2*Math.PI);g.fill();if(p.label){g.font='12px "IBM Plex Sans",sans-serif';g.textAlign=p.align||'left';g.fillStyle=fg;g.fillText(p.label,X(p.x)+(p.align==='right'?-9:9),Y(p.y)-8)}});
+  g.restore();
+  return{X,Y,g}
+}
+function bars(c,o){ // o:{items:[{label,value,color}],ylabel,logy,highlight}
+  const {g,w,h}=prep(c);const m={l:58,r:10,t:14,b:56};const W=w-m.l-m.r,H=h-m.t-m.b;
+  const mu=css('--muted'),gr=css('--grid'),fg=css('--fg'),ax=css('--axis');
+  const vals=o.items.map(i=>i.value);const ly=!!o.logy;
+  let ymin=ly?Math.pow(10,Math.floor(Math.log10(Math.min(...vals)))):0,ymax=ly?Math.pow(10,Math.ceil(Math.log10(Math.max(...vals)))):Math.max(...vals)*1.15;
+  const T=v=>ly?Math.log10(v):v;const Y=v=>m.t+H-(T(v)-T(ymin))/(T(ymax)-T(ymin))*H;
+  g.font='11px "IBM Plex Mono",monospace';g.strokeStyle=gr;g.fillStyle=mu;g.textAlign='right';
+  const nt=ly?Math.round(T(ymax)-T(ymin)):5;for(let i=0;i<=nt;i++){const v=ly?Math.pow(10,T(ymin)+i):ymax*i/nt;const y=Y(v);g.beginPath();g.moveTo(m.l,y);g.lineTo(m.l+W,y);g.stroke();g.fillText(ly?'10^'+Math.round(Math.log10(v)):fmt(v,v<10?1:0),m.l-6,y+4)}
+  const n=o.items.length,bw=W/n;
+  o.items.forEach((it,i)=>{const x=m.l+i*bw+bw*.18,bwi=bw*.64;const y=Y(it.value);g.fillStyle=it.color;g.globalAlpha=it.dim?.35:1;g.fillRect(x,y,bwi,m.t+H-y);g.globalAlpha=1;
+    g.fillStyle=fg;g.textAlign='center';g.font='11px "IBM Plex Mono",monospace';g.fillText(fmt(it.value,it.value<10?2:0),x+bwi/2,y-4);
+    g.save();g.translate(x+bwi/2,m.t+H+10);g.rotate(-Math.PI/6);g.textAlign='right';g.fillStyle=mu;g.font='11px "IBM Plex Sans",sans-serif';g.fillText(it.label,0,8);g.restore()});
+  g.strokeStyle=ax;g.beginPath();g.moveTo(m.l,m.t);g.lineTo(m.l,m.t+H);g.lineTo(m.l+W,m.t+H);g.stroke();
+  g.save();g.translate(13,m.t+H/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillStyle=mu;g.font='12px "IBM Plex Sans",sans-serif';g.fillText(o.ylabel||'',0,0);g.restore();
+}
+function layout(stage,title,lead){
+  stage.innerHTML='';const grid=el('div',{class:'grid'});const L=el('section',{class:'panel'});const Rr=el('section',{class:'panel'});
+  L.append(el('h2',null,title));if(lead)L.append(el('p',{class:'think',style:'margin:0'},lead));grid.append(L,Rr);stage.append(grid);return{L,R:Rr}
+}
+function think(parent,html){parent.append(el('p',{class:'think',style:'margin:0'},'<b>Para pensar.</b> '+html))}
+function src(parent,html){parent.append(el('p',{class:'src',style:'margin:0'},html))}
+
+/* ================= DATA ================= */
+// Polímeros [N]=Newell (cuaderno); [T]=típico
+const POLY={
+  LDPE:{n:'LDPE',fam:'Poliolefina',tm:110,tg:-110,tgT:true,rho:0.92,ts:10.3,E:166,cryst:true,M0:28.05,mon:'etileno'},
+  HDPE:{n:'HDPE',fam:'Poliolefina',tm:134,tg:-110,tgT:true,rho:0.955,ts:25,E:1100,cryst:true,M0:28.05,mon:'etileno'},
+  PP:{n:'PP',fam:'Poliolefina',tm:164,tg:-20,rho:0.903,ts:35.5,E:1380,cryst:true,M0:42.08,mon:'propileno'},
+  PVC:{n:'PVC',fam:'Vinilo',tm:175,tg:81,rho:1.39,ts:55,E:2800,cryst:false,M0:62.5,mon:'cloruro de vinilo'},
+  PS:{n:'PS',fam:'Estirénico',tm:180,tg:100,rho:1.04,ts:46,E:2890,cryst:false,M0:104.15,mon:'estireno'},
+  PVDC:{n:'PVDC (Saran)',fam:'Vinilo',tm:160,tg:-4,rho:1.17,ts:34.5,E:517,cryst:true,M0:96.94,mon:'cloruro de vinilideno'},
+  PMMA:{n:'PMMA',fam:'Acrílico',tm:275,tg:105,rho:1.19,ts:65,E:2900,cryst:false,M0:100.12,mon:'metacrilato de metilo'},
+  PET:{n:'PET',fam:'Poliéster',tm:255,tg:80,rho:1.40,ts:172,E:4275,cryst:true,M0:192.17,mon:'tereftalato de etileno'},
+  PA66:{n:'Nylon 6,6',fam:'Poliamida',tm:255,tg:50,tgT:true,rho:1.14,ts:90,E:3400,cryst:true,M0:226.32,mon:'hexametilendiamina + ác. adípico'},
+  PC:{n:'Policarbonato',fam:'Termoplástico de ingeniería',tm:265,tmT:true,tg:150,tgT:true,rho:1.20,rhoT:true,ts:65,tsT:true,E:2500,cryst:false,M0:254.3,mon:'bisfenol A + fosgeno'}
+};
+const THERMOSET={
+  EP:{n:'Epóxica',rho:1.2,ts:70,E:3000,Ea:60000,A:1.2e6,tg0:-20,tginf:170,agel:0.58},
+  UP:{n:'Poliéster insaturado',rho:1.2,ts:55,E:3200,Ea:55000,A:6e5,tg0:-30,tginf:120,agel:0.35},
+  PF:{n:'Fenólica',rho:1.3,ts:45,E:5000,Ea:80000,A:3e8,tg0:0,tginf:250,agel:0.55}
+};
+const ELAST={
+  NR:{n:'Caucho natural (poliisopreno)',tg:-63,rho:0.970,ts:'17–25',sic:true},
+  SBR:{n:'SBR / polibutadieno',tg:-100,rho:1.01,ts:'18–30',sic:false},
+  CR:{n:'Neopreno (policloropreno)',tg:-45,rho:1.32,ts:'25–38',sic:true},
+  SI:{n:'Silicona (PDMS) [T]',tg:-125,rho:1.10,ts:'5–10',sic:false}
+};
+// Radios iónicos de Shannon, NC 6, en nm [T]
+const CAT={'Cs⁺':[0.167,1],'K⁺':[0.138,1],'Na⁺':[0.102,1],'Li⁺':[0.076,1],'Ba²⁺':[0.135,2],'Ca²⁺':[0.100,2],'Fe²⁺':[0.078,2],'Mg²⁺':[0.072,2],'Zn²⁺':[0.074,2],'Al³⁺':[0.0535,3],'Ti⁴⁺':[0.0605,4],'Zr⁴⁺':[0.072,4],'Si⁴⁺':[0.040,4],'B³⁺':[0.027,3]};
+const AN={'O²⁻':[0.140,2],'F⁻':[0.133,1],'Cl⁻':[0.181,1],'S²⁻':[0.184,2]};
+const CER={
+  AL:{n:'Alúmina Al₂O₃',rho:3.97,tm:'2015 °C [N]',kic:3.0,E:380,sf:350,a:8.1e-6,nu:0.22,k:30,res:1e14,er:9.8,use:'aislantes, bujías, herramientas de corte, prótesis'},
+  SIC:{n:'Carburo de silicio SiC',rho:3.10,tm:'se descompone ~2700 °C [T]',kic:3.0,E:410,sf:450,a:4.3e-6,nu:0.14,k:120,res:1e4,er:10,use:'abrasivos, intercambiadores, frenos, electrónica de potencia'},
+  SIN:{n:'Nitruro de silicio Si₃N₄',rho:3.20,tm:'se descompone ~1900 °C [T]',kic:6.0,E:310,sf:700,a:3.2e-6,nu:0.27,k:30,res:1e12,er:8,use:'rodamientos, álabes, válvulas de motor'},
+  ZR:{n:'Circonia Y-TZP ZrO₂',rho:6.05,tm:'2680 °C [N]',kic:9.0,E:200,sf:1000,a:10.5e-6,nu:0.31,k:2.5,res:1e10,er:28,use:'coronas dentales, cuchillas, sensores de O₂'}
+};
+const GLASS={
+  SL:{n:'Sodocálcico',comp:'72 % SiO₂ · 14 % Na₂O · 7,9 % CaO [N] (resto MgO, Al₂O₃)',strain:473,anneal:514,soft:696,work:1005,E:70e9,a:9.0e-6,nu:0.22,k:1.0,use:'ventanas (vidrio flotado sobre estaño a 1500 °C [N]), envases'},
+  BS:{n:'Borosilicato',comp:'81 % SiO₂ · 13 % B₂O₃ · 4 % Na₂O · 2 % Al₂O₃ [T]',strain:510,anneal:560,soft:821,work:1252,E:63e9,a:3.3e-6,nu:0.20,k:1.1,use:'material de laboratorio, utensilios de horno'},
+  FS:{n:'Sílice fundida',comp:'99,9 % SiO₂ [T]',strain:956,anneal:1084,soft:1580,work:2000,E:72e9,a:0.55e-6,nu:0.17,k:1.4,use:'fibra óptica, ventanas de alta temperatura'}
+};
+// Fibras: ρ y resistencia [N] Tabla 7-2 donde existe; módulo [T]
+const FIB={
+  EG:{n:'Vidrio E',rho:2.58,s:3.4,E:72,src:'ρ, σ [N]; E [T]'},
+  SG:{n:'Vidrio S [T]',rho:2.49,s:4.6,E:86,src:'[T]'},
+  CF:{n:'Carbono (PAN)',rho:1.75,s:3.5,E:230,src:'ρ, σ [N]; E [T]'},
+  K29:{n:'Kevlar-29',rho:1.44,s:2.8,E:70,src:'ρ, σ [N]; E [T]'},
+  K49:{n:'Kevlar-49',rho:1.44,s:4.0,E:125,src:'ρ, σ [N]; E [T]'},
+  UH:{n:'UHMWPE',rho:0.97,s:2.6,E:117,src:'ρ, σ [N]; E [T]'}
+};
+const MAT={
+  EP:{n:'Epóxica',rho:1.2,E:3.0,s:0.07},
+  UP:{n:'Poliéster',rho:1.2,E:3.2,s:0.055},
+  VE:{n:'Viniléster [T]',rho:1.15,E:3.4,s:0.08},
+  PP:{n:'Polipropileno',rho:0.903,E:1.38,s:0.0355}
+};
+
+/* ================= BENCHES ================= */
+const B={};
+
+/* ---- P1 División y estructura ---- */
+B.p1=function(stage){
+  const {L,R}=layout(stage,'División de plásticos y estructura','¿Qué decide si un plástico se puede volver a fundir, si estira como caucho o si es rígido para siempre? La respuesta está en las cadenas: su longitud, cómo se unen y cuánto se ordenan.');
+  const mono=select(L,{id:'p1m',label:'Monómero / polímero',options:Object.keys(POLY).map(k=>[k,POLY[k].n+' — '+POLY[k].mon]),value:'HDPE',on:draw});
+  const mech=seg(L,{label:'Mecanismo de polimerización',options:[['ad','Adición'],['co','Condensación']],value:'ad',on:draw});
+  const dp=slider(L,{id:'p1dp',label:'Grado de polimerización (log)',min:2,max:4.6,step:0.01,value:3.5,fmt:v=>fmt(Math.round(Math.pow(10,v)),0),on:draw});
+  const xl=slider(L,{id:'p1x',label:'Entrecruzamientos covalentes',min:0,max:30,step:0.5,value:0,unit:'% de unidades',on:draw});
+  const rho=slider(L,{id:'p1r',label:'Densidad medida de la pieza (PE)',min:0.88,max:0.99,step:0.002,value:0.955,unit:'g/cm³',on:draw});
+  src(L,'Clasificación y mecanismos [N]. Densidades del PE cristalino 1,00 y amorfo 0,855 g/cm³ [T].');
+  const cv=canvas(R,300);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'Un termoestable no se recicla fundiéndolo. ¿Qué tendrías que romper para reprocesarlo, y por qué eso lo degrada?');
+  function draw(){
+    const p=POLY[mono.value];const DP=Math.round(Math.pow(10,+dp.value));const M=DP*p.M0;const x=+xl.value;
+    const condReq=['PET','PA66','PC'].includes(mono.value);
+    const rc=1.00,ra=0.855,r=+rho.value;const Xc=clamp(rc*(r-ra)/(r*(rc-ra)),0,1);
+    let cls,cl,txt;
+    if(x===0){cls='Termoplástico';cl='good';txt='Cadenas unidas solo por fuerzas de van der Waals: se funde y se vuelve a moldear muchas veces.'}
+    else if(x<=5){cls='Elastómero';cl='warn';txt='Entrecruzamientos ocasionales: estira más de 200 % y recupera su forma, pero ya no fluye al calentarse.'}
+    else{cls='Termoestable';cl='bad';txt='Red covalente tridimensional: rígido; al calentarlo se degrada antes de fundirse.'}
+    const water=mech.value==='co'?(mono.value==='PA66'?2:1)*DP*18.015/M*1000:0;
+    K([['Masa molar promedio',fmt(M/1000,1)+' kg/mol'],['Longitud de cadena aprox.',fmt(DP*0.25/1000,2)+' µm'],['Cristalinidad (PE)',fmt(Xc*100,0)+' %'],['Clase',cls]]);
+    let warn='';if(mech.value==='ad'&&condReq)warn=' <b>Ojo:</b> '+p.n+' se obtiene por condensación, no por adición.';
+    if(mech.value==='co'&&!condReq)warn=' <b>Ojo:</b> '+p.n+' se obtiene por adición (apertura del doble enlace C=C), no por condensación.';
+    V(cl,'<b>'+cls+'.</b> '+txt+warn);
+    S([`M = DP · M₀ = ${fmt(DP,0)} × ${fmt(p.M0,2)} g/mol = ${fmt(M,0)} g/mol`,
+      mech.value==='ad'?'Adición: iniciación (radical libre) → propagación (abre C=C) → terminación. No libera subproductos.':`Condensación: cada unión libera ${mono.value==='PA66'?'2 H₂O por unidad':'una molécula pequeña'} → ≈ ${fmt(water,0)} g de agua por kg de polímero.`,
+      `Cristalinidad: X = ρc(ρ − ρa) / [ρ(ρc − ρa)] = 1,00(${fmt(r,3)} − 0,855) / [${fmt(r,3)}(1,00 − 0,855)] = ${fmt(Xc*100,1)} %`,
+      `Entrecruzamiento ${fmt(x,1)} % → ${cls.toLowerCase()}`]);
+    // drawing
+    const {g,w,h}=prep(cv);const col=css('--poly'),mu=css('--muted'),bad=css('--bad');
+    let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+    const nch=9,segs=clamp(Math.round(10+Math.log10(DP)*10),20,56);const chains=[];
+    // crystalline lamella region
+    const lamW=w*0.3*Xc;
+    g.fillStyle=col;g.globalAlpha=.08;g.fillRect(w/2-lamW/2,20,lamW,h-40);g.globalAlpha=1;
+    for(let c=0;c<nch;c++){const pts=[];let px=20+rnd()*(w-40),py=20+rnd()*(h-40);
+      for(let s=0;s<segs;s++){const inL=Math.abs(px-w/2)<lamW/2;
+        if(inL){py+=(rnd()<.5?-1:1)*10;px+=(rnd()-.5)*2}else{px+=(rnd()-.5)*26;py+=(rnd()-.5)*26}
+        px=clamp(px,10,w-10);py=clamp(py,10,h-10);pts.push([px,py])}
+      chains.push(pts);g.strokeStyle=col;g.lineWidth=1.6;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.stroke()}
+    const nx=Math.round(x*1.2);g.strokeStyle=bad;g.lineWidth=2.4;
+    for(let i=0;i<nx;i++){const a=chains[i%nch],b=chains[(i*3+1)%nch];const pa=a[Math.floor(rnd()*a.length)];let best=b[0],bd=1e9;b.forEach(q=>{const d=Math.hypot(q[0]-pa[0],q[1]-pa[1]);if(d<bd){bd=d;best=q}});g.beginPath();g.moveTo(pa[0],pa[1]);g.lineTo(best[0],best[1]);g.stroke()}
+    g.fillStyle=mu;g.font='12px "IBM Plex Sans",sans-serif';g.textAlign='left';g.fillText('— cadena   ',10,h-8);g.fillStyle=bad;g.fillText('— entrecruzamiento covalente',70,h-8);g.fillStyle=mu;g.fillText('zona sombreada: región cristalina (laminillas)',w-300>250?w-300:10,16);
+  }
+  draw();
+};
+
+/* ---- P2 Procesado ---- */
+B.p2=function(stage){
+  const {L,R}=layout(stage,'Procesado de plásticos y termoplásticos','Cada proceso necesita una viscosidad distinta. Encuentra la temperatura a la que el polímero fluye lo suficiente sin degradarse.');
+  const pol=select(L,{id:'p2p',label:'Termoplástico',options:Object.keys(POLY).map(k=>[k,POLY[k].n]),value:'PP',on:draw});
+  const pr=seg(L,{label:'Proceso',options:[['ext','Extrusión'],['iny','Inyección'],['sop','Soplado'],['ter','Termoformado']],value:'iny',on:draw});
+  const T=slider(L,{id:'p2T',label:'Temperatura del cilindro / lámina',min:20,max:380,step:1,value:200,unit:'°C',on:draw});
+  src(L,'Tm, Tg [N] (Tg de PE y nylon, y datos de PC [T]). Viscosidad: ecuación WLF con η(Tg) = 10¹² Pa·s y fundido por Arrhenius (Ea = 40 kJ/mol) [T]. Ventanas de viscosidad por proceso [T].');
+  const cv=canvas(R,300);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'¿Por qué el termoformado trabaja con una lámina por debajo de Tm (estado gomoso) mientras que la inyección necesita el polímero completamente fundido?');
+  const WIN={ext:[1e3,1e4,'Extrusión'],iny:[1e2,1e3,'Inyección'],sop:[1e3,1e4,'Soplado'],ter:[1e5,1e7,'Termoformado (lámina gomosa)']};
+  function eta(p,t){const Tdeg=p.tm+120;let e;
+    if(t<p.tg)return 1e13;
+    const wlf=Math.pow(10,12-17.44*(t-p.tg)/(51.6+t-p.tg));
+    if(p.cryst){if(t<p.tm){e=1e9*Math.pow(10,-3*(t-p.tg)/(p.tm-p.tg));}else{e=3e3*Math.exp(40000/R*(1/(t+273.15)-1/(p.tm+20+273.15)))}}
+    else{const Tf=p.tg+100;e=t<Tf?wlf:Math.max(Math.min(wlf,3e3*Math.exp(40000/R*(1/(t+273.15)-1/(Tf+273.15)))),1)}
+    if(t>Tdeg)e*=Math.exp(-(t-Tdeg)/15);return e}
+  function draw(){
+    const p=POLY[pol.value],t=+T.value,w=WIN[pr.value];const e=eta(p,t);const Tdeg=p.tm+120;
+    const pts=[];for(let x=-60;x<=380;x+=2)pts.push([x,eta(p,x)]);
+    plot(cv,{xmin:-60,xmax:380,ymin:1,ymax:1e14,logy:true,xlabel:'Temperatura (°C)',ylabel:'Viscosidad η (Pa·s)',
+      bands:[{y:[w[0],w[1]],color:css('--acc'),label:'ventana: '+w[2]},{x:[Tdeg,380],color:css('--bad'),label:'degradación'}],
+      vlines:[{x:p.tg,label:'Tg',color:css('--s3')},{x:p.cryst?p.tm:p.tg+100,label:p.cryst?'Tm':'flujo',color:css('--s2'),dy:14}],
+      series:[{pts,color:css('--poly')}],points:[{x:t,y:e,color:css('--fg'),label:fmt(t,0)+' °C'}]});
+    lg([[css('--poly'),'η(T) de '+p.n],[css('--s3'),'Tg'],[css('--s2'),p.cryst?'Tm':'T de flujo (amorfo)']]);
+    const state=t<p.tg?'vítreo (rígido, frágil)':(p.cryst&&t<p.tm)?'semicristalino correoso':(!p.cryst&&t<p.tg+100)?'gomoso / ablandado':t>Tdeg?'en degradación':'fundido viscoso';
+    K([['Estado',state],['Viscosidad',fmt(e,2)+' Pa·s'],['Tg / Tm',fmt(p.tg,0)+' / '+fmt(p.tm,0)+' °C'],['T de degradación aprox.',fmt(Tdeg,0)+' °C']]);
+    let cl,msg;
+    if(t>Tdeg){cl='bad';msg='El polímero se está degradando (rotura de cadenas, gases, color amarillo). Baja la temperatura.'}
+    else if(e>=w[0]&&e<=w[1]){cl='good';msg='Dentro de la ventana de '+w[2].toLowerCase()+': la pieza sale bien llenada y sin degradación.'}
+    else if(e>w[1]){cl='warn';msg='Demasiado viscoso para '+w[2].toLowerCase()+': llenado incompleto, alta presión, tensiones residuales. Sube la temperatura.'}
+    else{cl='warn';msg='Demasiado fluido para '+w[2].toLowerCase()+': rebabas, la lámina o el parisón se descuelgan. Baja la temperatura.'}
+    V(cl,msg);
+    S([`Estado a ${t} °C: ${state}`,`WLF (T > Tg): log(η/η_g) = −17,44(T − Tg)/(51,6 + T − Tg)`,`η(${t} °C) ≈ ${fmt(e,2)} Pa·s; ventana del proceso: ${fmt(w[0],0)}–${fmt(w[1],0)} Pa·s`,p.cryst?'Semicristalino: por debajo de Tm las laminillas cristalinas impiden el flujo; hay que superar Tm.':'Amorfo: se ablanda gradualmente por encima de Tg; no hay fusión neta.']);
+  }
+  draw();
+};
+
+/* ---- P3 Termoplásticos industriales y termoestables ---- */
+B.p3=function(stage){
+  const {L,R}=layout(stage,'Termoplásticos industriales y termoestables','Compara propiedades y simula el curado de una resina: ¿por qué una pieza curada a baja temperatura nunca alcanza su resistencia final?');
+  const prop=seg(L,{label:'Propiedad a comparar',options:[['rho','Densidad'],['ts','Resistencia'],['E','Módulo'],['sp','Resist. específica']],value:'ts',on:draw});
+  L.append(el('h3',null,'Curado de la resina'));
+  const res=select(L,{id:'p3r',label:'Resina termoestable',options:Object.keys(THERMOSET).map(k=>[k,THERMOSET[k].n]),value:'EP',on:draw});
+  const Tc=slider(L,{id:'p3T',label:'Temperatura de curado',min:25,max:200,step:1,value:80,unit:'°C',on:draw});
+  const tc=slider(L,{id:'p3t',label:'Tiempo de curado',min:0.1,max:24,step:0.1,value:4,unit:'h',on:draw});
+  src(L,'Termoplásticos [N]; termoestables [T]. Cinética de primer orden con Arrhenius; Tg(α) de DiBenedetto con λ = 0,4; vitrificación cuando Tg(α) alcanza la T de curado [T].');
+  const cb=canvas(R,240);const cv=canvas(R,240);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'Las resinas fenólicas tienen propiedades mecánicas pobres pero se usan en interiores de aviones [N]. ¿Qué propiedad justifica esa elección?');
+  function cure(r,T,th){const k=r.A*Math.exp(-r.Ea/(R*(T+273.15)));const t=th*3600;const lam=0.4;
+    // integrate with vitrification limit
+    let a=0,dt=t/400;for(let i=0;i<400;i++){const tg=r.tg0+(r.tginf-r.tg0)*lam*a/(1-(1-lam)*a);const f=tg>T?Math.exp(-(tg-T)/8):1;a+=k*(1-a)*f*dt;a=Math.min(a,1)}return{a,k}}
+  function tgOf(r,a){const lam=0.4;return r.tg0+(r.tginf-r.tg0)*lam*a/(1-(1-lam)*a)}
+  function draw(){
+    const keys=['LDPE','HDPE','PP','PVC','PS','PMMA','PET','PA66'];
+    const items=keys.map(k=>{const p=POLY[k];const v={rho:p.rho,ts:p.ts,E:p.E/1000,sp:p.ts/p.rho}[prop.value];return{label:p.n,value:v,color:css('--poly')}})
+      .concat(Object.keys(THERMOSET).map(k=>{const p=THERMOSET[k];const v={rho:p.rho,ts:p.ts,E:p.E/1000,sp:p.ts/p.rho}[prop.value];return{label:p.n,value:v,color:css('--cer')}}));
+    bars(cb,{items,ylabel:{rho:'Densidad (g/cm³)',ts:'Resistencia a tracción (MPa)',E:'Módulo (GPa)',sp:'σ/ρ (MPa·cm³/g)'}[prop.value]});
+    const r=THERMOSET[res.value],T=+Tc.value,th=+tc.value;
+    const A=[],G=[];for(let i=1;i<=60;i++){const tt=i*24/60;const c=cure(r,T,tt);A.push([tt,c.a]);G.push([tt,tgOf(r,c.a)])}
+    const c=cure(r,T,th);const tg=tgOf(r,c.a);
+    plot(cv,{xmin:0,xmax:24,ymin:0,ymax:1,xlabel:'Tiempo (h)',ylabel:'Grado de curado α',hlines:[{y:r.agel,label:'gelificación α_gel',color:css('--s4')}],
+      series:[{pts:A,color:css('--cer')}],points:[{x:th,y:c.a,color:css('--fg'),label:'α = '+fmt(c.a,2)}]});
+    lg([[css('--poly'),'termoplásticos'],[css('--cer'),'termoestables / curado α(t)'],[css('--s4'),'punto de gel']]);
+    const vit=tg>=T-2&&c.a<0.97;
+    K([['Grado de curado α',fmt(c.a*100,0)+' %'],['Tg actual de la resina',fmt(tg,0)+' °C'],['Tg máxima (α = 1)',fmt(r.tginf,0)+' °C'],['Estado',c.a<r.agel?'líquido (antes del gel)':vit?'vitrificado':'red sólida']]);
+    if(c.a<r.agel)V('warn','La resina aún no gelifica: se puede moldear, pero no tiene resistencia.');
+    else if(vit)V('warn',`La resina <b>vitrificó</b>: su Tg (${fmt(tg,0)} °C) alcanzó la temperatura de curado y las cadenas ya no se mueven para seguir reaccionando. Hace falta un <b>poscurado</b> a mayor temperatura.`);
+    else if(c.a>0.95)V('good','Curado completo: red tridimensional con su Tg y resistencia de diseño.');
+    else V('warn','Curado parcial: sigue reaccionando con más tiempo.');
+    S([`k = A·exp(−Ea/RT) = ${fmt(r.A,2)}·exp(−${r.Ea}/(8,314·${fmt(T+273.15,1)})) = ${fmt(c.k,3)} s⁻¹`,`dα/dt = k(1 − α), frenada cuando Tg(α) > T_curado`,`Tg(α) = Tg₀ + (Tg∞ − Tg₀)·λα/[1 − (1 − λ)α] = ${fmt(tg,1)} °C`,`α_gel = ${r.agel}: a partir de aquí la resina ya no fluye`]);
+  }
+  draw();
+};
+
+/* ---- P4 Elastómeros ---- */
+B.p4=function(stage){
+  const {L,R}=layout(stage,'Elastómeros','Vulcaniza un caucho y estíralo. ¿Cuánto azufre hace falta para que recupere su forma sin volverse duro como un termoestable?');
+  const el_=select(L,{id:'p4e',label:'Elastómero',options:Object.keys(ELAST).map(k=>[k,ELAST[k].n]),value:'NR',on:draw});
+  const s=slider(L,{id:'p4s',label:'Azufre de vulcanización',min:0,max:8,step:0.1,value:2,unit:'phr',on:draw});
+  const T=slider(L,{id:'p4T',label:'Temperatura de servicio',min:-150,max:120,step:1,value:25,unit:'°C',on:draw});
+  const lam=slider(L,{id:'p4l',label:'Estiramiento λ = L/L₀',min:1,max:7,step:0.05,value:3,on:draw});
+  src(L,'Tg, densidad y resistencia [N] (silicona [T]). Elasticidad de caucho: σ = G(λ − 1/λ²), G = νRT; densidad de entrecruzamiento ν ≈ 60 mol/m³ por phr de azufre [T].');
+  const cv=canvas(R,300);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'¿Por qué una llanta que funciona bien en Bogotá puede agrietarse en un clima de −50 °C? Relaciona con Tg.');
+  function draw(){
+    const e=ELAST[el_.value],phr=+s.value,t=+T.value,l=+lam.value;const nu=Math.max(phr*60,5);const G=nu*R*(t+273.15);const Mc=e.rho*1e6/nu;
+    const glassy=t<e.tg;const curve=[];
+    for(let x=1;x<=7;x+=0.05){let sig=G*(x-1/(x*x))/1e6;if(e.sic&&x>4)sig*=1+0.6*Math.pow(x-4,2);if(phr<0.3)sig*=Math.exp(-(x-1)*0.5);curve.push([x,sig])}
+    const sig=curve.reduce((a,p)=>Math.abs(p[0]-l)<Math.abs(a[0]-l)?p:a)[1];
+    const lmax=phr<0.3?2:phr>5?2+ (8-phr)*0.4:6.5-(phr-2)*0.3;
+    const ymax=Math.max(5,curve.at(-1)[1]*1.1);
+    plot(cv,{xmin:1,xmax:7,ymin:0,ymax:glassy?ymax:ymax,xlabel:'Estiramiento λ',ylabel:'Esfuerzo nominal (MPa)',
+      series:[{pts:curve,color:css('--poly')}],vlines:[{x:lmax,label:'rotura aprox.',color:css('--bad')}],points:[{x:l,y:sig,color:css('--fg'),label:fmt(sig,2)+' MPa'}]});
+    lg([[css('--poly'),'curva de caucho σ = G(λ − 1/λ²)'+(e.sic?' + cristalización por estiramiento':'')],[css('--bad'),'λ de rotura estimado']]);
+    K([['Módulo de corte G',fmt(G/1e6,2)+' MPa'],['Módulo de Young E = 3G',fmt(3*G/1e6,2)+' MPa'],['Masa entre entrecruzamientos Mc',fmt(Mc/1000,1)+' kg/mol'],['Tg',fmt(e.tg,0)+' °C']]);
+    if(glassy)V('bad',`A ${t} °C el elastómero está por debajo de su Tg (${e.tg} °C): es vítreo y frágil, no estira.`);
+    else if(phr<0.3)V('warn','Sin vulcanizar: las cadenas se deslizan, fluye y queda deformado (caucho crudo, pegajoso).');
+    else if(phr>5)V('warn','Demasiado azufre: red muy densa, duro y quebradizo (tipo ebonita). Pierde elasticidad.');
+    else if(l>lmax)V('bad','Estiramiento mayor que el de rotura estimado: la probeta se rompe.');
+    else V('good','Comportamiento elástico: recupera su longitud al soltarlo.');
+    S([`ν = ${fmt(phr,1)} phr × 60 = ${fmt(nu,0)} mol/m³`,`G = νRT = ${fmt(nu,0)} × 8,314 × ${fmt(t+273.15,1)} = ${fmt(G/1e6,3)} MPa`,`σ(λ = ${fmt(l,2)}) = G(λ − 1/λ²) = ${fmt(sig,2)} MPa`,`Mc = ρ/ν = ${fmt(Mc/1000,2)} kg/mol (más azufre → Mc menor → más rígido)`,'El módulo crece con T (elasticidad entrópica): al revés que en los metales.']);
+  }
+  draw();
+};
+
+/* ---- C1 Estructuras ---- */
+B.c1=function(stage){
+  const {L,R}=layout(stage,'Estructuras de los cerámicos','La relación de radios catión/anión decide cuántos aniones rodean al catión. Pruébalo con distintos pares de iones.');
+  const ca=select(L,{id:'c1c',label:'Catión',options:Object.keys(CAT).map(k=>[k,k+' ('+CAT[k][0]+' nm)']),value:'Na⁺',on:draw});
+  const an=select(L,{id:'c1a',label:'Anión',options:Object.keys(AN).map(k=>[k,k+' ('+AN[k][0]+' nm)']),value:'Cl⁻',on:draw});
+  L.append(el('h3',null,'Polimorfismo de la sílice'));
+  const Ts=slider(L,{id:'c1T',label:'Temperatura de SiO₂',min:25,max:1800,step:1,value:600,unit:'°C',on:draw});
+  src(L,'Tabla de relación de radios y transiciones de SiO₂ [N]. Radios iónicos de Shannon [T].');
+  const cv=canvas(R,280);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  const tb=el('div',{class:'tw'});tb.innerHTML='<table><tr><th>rc/ra</th><th>NC</th><th>Sitio</th><th>Ejemplo</th></tr><tr><td>&lt; 0,155</td><td>2</td><td>lineal</td><td>—</td></tr><tr><td>0,155–0,225</td><td>3</td><td>triangular</td><td>B₂O₃</td></tr><tr><td>0,225–0,414</td><td>4</td><td>tetraédrico</td><td>ZnS, SiO₂</td></tr><tr><td>0,414–0,732</td><td>6</td><td>octaédrico</td><td>NaCl, Al₂O₃</td></tr><tr><td>0,732–1,000</td><td>8</td><td>cúbico</td><td>CsCl, CaF₂</td></tr></table>';R.append(tb);
+  think(R,'Si el catión fuera más pequeño que el hueco, ¿qué pasaría con la estabilidad? ¿Por qué el catión prefiere “tocar” a todos sus vecinos?');
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  function draw(){
+    const [rc,qc]=CAT[ca.value],[ra,qa]=AN[an.value];const r=rc/ra;
+    const [nc,geo]=r<0.155?[2,'lineal']:r<0.225?[3,'triangular plano']:r<0.414?[4,'tetraédrico']:r<0.732?[6,'octaédrico']:[8,'cúbico'];
+    const g_=gcd(qc,qa);const m=qa/g_,p=qc/g_;const sub=n=>n===1?'':String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+    const fml=ca.value.replace(/[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g,'')+sub(m)+an.value.replace(/[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g,'')+sub(p);
+    const type=m===p?'AX':'AₘXₚ';
+    let ex='';if(type==='AX')ex=nc===8?'tipo CsCl':nc===6?'tipo NaCl (sal gema)':nc===4?'tipo blenda de zinc (ZnS)':'';else if(fml.startsWith('Ca')&&p===2)ex='tipo fluorita CaF₂';else if(fml==='SiO₂')ex='tetraedros SiO₄⁴⁻ unidos por vértices (silicato)';else if(fml.startsWith('Al₂'))ex='corindón: O²⁻ en HCP, Al³⁺ en 2/3 de los sitios octaédricos';else if(fml==='TiO₂'||fml==='ZrO₂')ex=nc===6?'tipo rutilo':'tipo fluorita';
+    K([['rc/ra',fmt(r,3)],['Número de coordinación',nc],['Sitio',geo],['Fórmula por neutralidad',fml]]);
+    V('good',`<b>${fml}</b> (${type}${ex?' · '+ex:''}): cada ${ca.value} queda rodeado por ${nc} ${an.value} en un sitio ${geo}.`);
+    const ph=+Ts.value;const sph=ph<573?'Cuarzo α':ph<867?'Cuarzo β':ph<1470?'Tridimita':ph<1713?'Cristobalita':'Líquido (sílice fundida)';
+    S([`rc/ra = ${rc} / ${ra} = ${fmt(r,3)} → NC = ${nc} (${geo})`,`Neutralidad: ${m}×(${qc}+) = ${p}×(${qa}−) → ${fml}`,`SiO₂ a ${ph} °C: ${sph}. Secuencia [N]: cuarzo α →573 °C→ cuarzo β →867 °C→ tridimita → cristobalita →1713 °C→ líquido`]);
+    // drawing: central cation with nc anions in 2D projection
+    const {g,w,h}=prep(cv);const cx=w*0.38,cy=h/2,sc=Math.min(h,w*0.7)/ (2.6*(ra+ra+rc)) ;
+    const RA=ra*sc,RC=rc*sc,d=(ra+rc)*sc;const nn=nc===8?8:nc;
+    g.strokeStyle=css('--axis');g.setLineDash([3,3]);
+    const pos=[];for(let i=0;i<nn;i++){const a=i*2*Math.PI/nn+(nn===4?Math.PI/4:0);pos.push([cx+d*Math.cos(a),cy+d*Math.sin(a)*(nc===4?0.85:1)])}
+    g.beginPath();pos.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.stroke();g.setLineDash([]);
+    pos.forEach(([x,y])=>{g.fillStyle=css('--cer');g.globalAlpha=.35;g.beginPath();g.arc(x,y,RA,0,2*Math.PI);g.fill();g.globalAlpha=1;g.strokeStyle=css('--cer');g.stroke()});
+    g.fillStyle=css('--s3');g.beginPath();g.arc(cx,cy,RC,0,2*Math.PI);g.fill();
+    g.fillStyle=css('--fg');g.font='12px "IBM Plex Sans",sans-serif';g.textAlign='left';
+    g.fillText('Proyección 2D: catión '+ca.value+' (azul) y '+nc+' aniones '+an.value,10,18);
+    // silica thermometer
+    const tx=w*0.78,t0=30,t1=h-30;g.strokeStyle=css('--axis');g.strokeRect(tx,t0,18,t1-t0);
+    const yy=T=>t1-(T-25)/(1800-25)*(t1-t0);[[573,'573'],[867,'867'],[1470,'1470'],[1713,'1713']].forEach(([T,l])=>{g.beginPath();g.moveTo(tx-6,yy(T));g.lineTo(tx+24,yy(T));g.stroke();g.fillStyle=css('--muted');g.fillText(l+' °C',tx+28,yy(T)+4)});
+    g.fillStyle=css('--cer');g.fillRect(tx+2,yy(ph),14,t1-yy(ph));g.fillStyle=css('--fg');g.textAlign='right';g.fillText(sph,tx-10,yy(ph)+4);
+  }
+  draw();
+};
+
+/* ---- C2 Procesamiento (sinterizado) ---- */
+B.c2=function(stage){
+  const {L,R}=layout(stage,'Procesamiento de cerámicos: prensado y sinterizado','Un cerámico se fabrica compactando polvo y sinterizándolo por debajo de su punto de fusión. Busca densidad alta sin que el grano crezca demasiado.');
+  const m=seg(L,{label:'Conformado',options:[['sec','Prensado en seco'],['iso','Isostático'],['bar','Colado en barbotina']],value:'sec',on:draw});
+  const T=slider(L,{id:'c2T',label:'Temperatura de sinterizado',min:1200,max:1750,step:5,value:1550,unit:'°C',on:draw});
+  const t=slider(L,{id:'c2t',label:'Tiempo de meseta',min:0.25,max:12,step:0.25,value:2,unit:'h',on:draw});
+  const d0=slider(L,{id:'c2d',label:'Tamaño de partícula del polvo',min:0.2,max:5,step:0.1,value:0.5,unit:'µm',on:draw});
+  src(L,'Procesos [N]. Modelo didáctico para alúmina [T]: dρ/dt = k(1 − ρ), k ∝ exp(−Q/RT)/d₀, Q = 450 kJ/mol; crecimiento de grano d² = d₀² + K t; resistencia σ = σ₀ e^(−7P) con Hall–Petch [T].');
+  const cv=canvas(R,280);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'¿Por qué el polvo más fino sinteriza más rápido? Piensa en el área superficial como “combustible” de la difusión.');
+  const RHO0={sec:0.55,iso:0.62,bar:0.58};
+  function model(Tc,th,dd,r0){const k=4.2e10*Math.exp(-450000/(R*(Tc+273.15)))/dd;const rho=1-(1-r0)*Math.exp(-k*th);const K_=2.5e15*Math.exp(-520000/(R*(Tc+273.15)));const d=Math.sqrt(dd*dd+K_*th*(0.3+rho));return{rho,d,k}}
+  function draw(){
+    const r0=RHO0[m.value],Tc=+T.value,th=+t.value,dd=+d0.value;const res=model(Tc,th,dd,r0);
+    const P=1-res.rho;const sig=(250+380/Math.sqrt(res.d))*Math.exp(-7*P);const shr=1-Math.cbrt(r0/res.rho);
+    const curves=[1400,1500,1600,1700].map((Tq,i)=>({pts:Array.from({length:61},(_,j)=>{const tq=j*12/60;return[tq,model(Tq,tq,dd,r0).rho*100]}),color:[css('--s6'),css('--s3'),css('--s2'),css('--bad')][i],width:1.4,dash:[4,3]}));
+    const cur={pts:Array.from({length:61},(_,j)=>{const tq=j*12/60;return[tq,model(Tc,tq,dd,r0).rho*100]}),color:css('--cer'),width:2.5};
+    plot(cv,{xmin:0,xmax:12,ymin:50,ymax:100,xlabel:'Tiempo de meseta (h)',ylabel:'Densidad relativa (%)',series:[...curves,cur],hlines:[{y:97,label:'objetivo 97 %',color:css('--good')}],points:[{x:th,y:res.rho*100,color:css('--fg'),label:fmt(res.rho*100,1)+' %'}]});
+    lg([[css('--cer'),'su temperatura'],[css('--s6'),'1400 °C'],[css('--s3'),'1500 °C'],[css('--s2'),'1600 °C'],[css('--bad'),'1700 °C']]);
+    K([['Densidad verde',fmt(r0*100,0)+' %'],['Densidad final',fmt(res.rho*100,1)+' %'],['Contracción lineal',fmt(shr*100,1)+' %'],['Tamaño de grano',fmt(res.d,1)+' µm'],['Porosidad',fmt(P*100,1)+' %'],['Resistencia a flexión',fmt(sig,0)+' MPa']]);
+    if(res.rho<0.9)V('bad','Porosidad alta: la pieza es débil y permeable. Sube la temperatura o el tiempo, o usa un polvo más fino.');
+    else if(res.d>8)V('warn','Densa, pero el grano creció demasiado: pierde resistencia (Hall–Petch). Acorta el tiempo o baja la temperatura.');
+    else if(res.rho>=0.97)V('good','Pieza densa y de grano fino: buena resistencia. Este es el punto de diseño.');
+    else V('warn','Densidad intermedia: la pieza aún tiene porosidad abierta.');
+    S([`k = A·exp(−Q/RT)/d₀ = ${fmt(res.k,3)} h⁻¹`,`ρ = 1 − (1 − ρ₀)e^(−kt) = 1 − (1 − ${r0})e^(−${fmt(res.k,3)}×${th}) = ${fmt(res.rho,3)}`,`Contracción lineal = 1 − (ρ₀/ρ)^(1/3) = ${fmt(shr*100,1)} % → el molde se sobredimensiona en esa proporción`,`σ = (250 + 380/√d)·e^(−7P) = ${fmt(sig,0)} MPa`]);
+  }
+  draw();
+};
+
+/* ---- C3 Cerámicos de ingeniería ---- */
+B.c3=function(stage){
+  const {L,R}=layout(stage,'Cerámicos de ingeniería: propiedades mecánicas, térmicas y eléctricas','Los cerámicos fallan por el defecto más grande. Mueve el tamaño de la grieta y compara cuánto aguantan, y si resisten un choque térmico.');
+  const mat=select(L,{id:'c3m',label:'Cerámico',options:Object.keys(CER).map(k=>[k,CER[k].n]),value:'ZR',on:draw});
+  const a=slider(L,{id:'c3a',label:'Tamaño de defecto a (log)',min:0,max:3,step:0.01,value:1.5,fmt:v=>fmt(Math.pow(10,v),1),unit:'µm',on:draw});
+  const view=seg(L,{label:'Gráfica',options:[['frac','Fractura'],['elec','Resistividad'],['therm','Térmicas']],value:'frac',on:draw});
+  src(L,'Densidad, fusión y K_Ic de alúmina, SiC y circonia [N]; resto [T]. Griffith: σf = K_Ic/(Y√(πa)), Y = 1,12. Choque térmico: ΔTc = σf(1 − ν)/(Eα).');
+  const cv=canvas(R,280);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'La circonia tenaz se “transforma” de tetragonal a monoclínica delante de la grieta [N]. ¿Por qué esa transformación, que aumenta el volumen, frena la grieta?');
+  function draw(){
+    const c=CER[mat.value],A=Math.pow(10,+a.value)*1e-6;const sf=c.kic/(1.12*Math.sqrt(Math.PI*A));const dT=sf*1e6*(1-c.nu)/(c.E*1e9*c.a);
+    if(view.value==='frac'){
+      const ser=Object.keys(CER).map((k,i)=>({pts:Array.from({length:61},(_,j)=>{const aa=Math.pow(10,j*3/60);return[aa,CER[k].kic/(1.12*Math.sqrt(Math.PI*aa*1e-6))]}),color:[css('--s1'),css('--s2'),css('--s3'),css('--s4')][i],width:k===mat.value?3:1.4}));
+      plot(cv,{xmin:1,xmax:1000,ymin:10,ymax:10000,logx:true,logy:true,xlabel:'Tamaño del defecto a (µm)',ylabel:'Resistencia σf (MPa)',series:ser,points:[{x:Math.pow(10,+a.value),y:sf,color:css('--fg'),label:fmt(sf,0)+' MPa'}]});
+    }else if(view.value==='elec'){bars(cv,{logy:true,ylabel:'Resistividad (Ω·m)',items:Object.keys(CER).map(k=>({label:CER[k].n.split(' ')[0],value:CER[k].res,color:css('--cer'),dim:k!==mat.value}))})}
+    else{bars(cv,{ylabel:'Conductividad térmica (W/m·K)',items:Object.keys(CER).map(k=>({label:CER[k].n.split(' ')[0],value:CER[k].k,color:css('--cer'),dim:k!==mat.value}))})}
+    K([['K_Ic',fmt(c.kic,1)+' MPa·m^½'],['Módulo E',fmt(c.E,0)+' GPa'],['Densidad',fmt(c.rho,2)+' g/cm³'],['Fusión',c.tm],['σf con ese defecto',fmt(sf,0)+' MPa'],['ΔT de choque térmico',fmt(dT,0)+' °C'],['Constante dieléctrica',fmt(c.er,1)],['Conductividad térmica',fmt(c.k,1)+' W/m·K']]);
+    V(sf>500?'good':sf>200?'warn':'bad',`Con un defecto de ${fmt(Math.pow(10,+a.value),1)} µm, ${c.n} resiste ${fmt(sf,0)} MPa y soporta un salto térmico brusco de ${fmt(dT,0)} °C. Usos: ${c.use}.`);
+    S([`σf = K_Ic/(Y√(πa)) = ${c.kic}/(1,12·√(π·${fmt(A,6)})) = ${fmt(sf,0)} MPa`,`ΔTc = σf(1 − ν)/(Eα) = ${fmt(sf,0)}×(1 − ${c.nu})/(${c.E}×10³ × ${fmt(c.a*1e6,1)}×10⁻⁶) = ${fmt(dT,0)} °C`,'Dividir el defecto entre 4 duplica la resistencia: por eso se controla el polvo y el pulido.']);
+  }
+  draw();
+};
+
+/* ---- C4 Vidrio ---- */
+B.c4=function(stage){
+  const {L,R}=layout(stage,'El vidrio','El vidrio no tiene punto de fusión: su viscosidad cae de forma continua. Ubica los puntos de trabajo y templa una lámina.');
+  const gl=select(L,{id:'c4g',label:'Tipo de vidrio',options:Object.keys(GLASS).map(k=>[k,GLASS[k].n]),value:'SL',on:draw});
+  const T=slider(L,{id:'c4T',label:'Temperatura',min:300,max:2100,step:1,value:700,unit:'°C',on:draw});
+  L.append(el('h3',null,'Templado de una lámina'));
+  const th=slider(L,{id:'c4e',label:'Espesor de la lámina',min:3,max:19,step:1,value:6,unit:'mm',on:draw});
+  const h=slider(L,{id:'c4h',label:'Coeficiente de soplado h',min:50,max:1200,step:10,value:500,unit:'W/m²K',on:draw});
+  src(L,'Composición del sodocálcico y proceso de flotado [N]. Puntos de viscosidad y propiedades [T]. Ajuste Vogel–Fulcher–Tammann con los puntos de deformación (10^13,5 Pa·s), ablandamiento (10^6,6) y trabajo (10³). Templado: modelo didáctico simplificado.');
+  const cv=canvas(R,300);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'El vidrio templado se rompe en pedazos pequeños y romos. ¿Qué papel juega la energía elástica almacenada por la compresión superficial?');
+  function vft(g){const pts=[[g.strain,13.5],[g.soft,6.6],[g.work,3]];// solve log η = A + B/(T - T0)
+    let best=null;for(let T0=-200;T0<g.strain-50;T0+=1){const x1=1/(pts[0][0]-T0),x2=1/(pts[2][0]-T0);const B_=(pts[0][1]-pts[2][1])/(x1-x2),A=pts[0][1]-B_*x1;const err=Math.abs(A+B_/(pts[1][0]-T0)-pts[1][1]);if(!best||err<best.err)best={A,B:B_,T0,err}}return best}
+  function draw(){
+    const g=GLASS[gl.value],f=vft(g),t=+T.value;const le=T_=>T_<=f.T0+1?16:clamp(f.A+f.B/(T_-f.T0),-1,16);
+    const ser=Object.keys(GLASS).map((k,i)=>{const gg=GLASS[k],ff=vft(gg);return{pts:Array.from({length:181},(_,j)=>{const tt=300+j*10;return[tt,Math.pow(10,tt<=ff.T0+1?16:clamp(ff.A+ff.B/(tt-ff.T0),-1,16))]}),color:[css('--s1'),css('--s2'),css('--s3')][i],width:k===gl.value?3:1.3}});
+    const L_=le(t);
+    plot(cv,{xmin:300,xmax:2100,ymin:1,ymax:1e16,logy:true,xlabel:'Temperatura (°C)',ylabel:'Viscosidad (Pa·s)',series:ser,
+      hlines:[{y:Math.pow(10,13.5),label:'deformación'},{y:1e12,label:'recocido'},{y:Math.pow(10,6.6),label:'ablandamiento'},{y:1e3,label:'trabajo'}],points:[{x:t,y:Math.pow(10,L_),color:css('--fg'),label:fmt(t,0)+' °C'}]});
+    lg(Object.keys(GLASS).map((k,i)=>[[css('--s1'),css('--s2'),css('--s3')][i],GLASS[k].n]));
+    const state=L_>13.5?'sólido rígido (bajo el punto de deformación)':L_>12?'zona de recocido: alivia tensiones':L_>6.6?'se deforma lentamente: entre recocido y ablandamiento':L_>3?'conformable (prensado, soplado)':'fluido: fusión y afinado';
+    // tempering
+    const Bi=h.value*(th.value/2000)/g.k;const dT=g.soft-g.strain;const sc=0.6*g.E*g.a/(1-g.nu)*dT*Bi/(1+Bi)/1e6;
+    K([['log₁₀ η (Pa·s)',fmt(L_,2)],['Estado',state],['Deformación / recocido',g.strain+' / '+g.anneal+' °C'],['Ablandamiento / trabajo',g.soft+' / '+g.work+' °C'],['Biot del templado',fmt(Bi,2)],['Compresión superficial',fmt(sc,0)+' MPa']]);
+    V(sc>=69?'good':sc>=24?'warn':'bad',`${g.n}: ${g.comp}. Uso: ${g.use}. Templado → ${fmt(sc,0)} MPa de compresión superficial: ${sc>=69?'cumple como vidrio templado de seguridad (≥ 69 MPa) [T]':sc>=24?'solo termoendurecido (24–52 MPa) [T]':'insuficiente: sopla más fuerte o usa más espesor'}.${gl.value==='FS'?' La sílice casi no se templa: su α es tan baja que el gradiente no genera tensión.':''}`);
+    S([`VFT: log η = A + B/(T − T₀); A = ${fmt(f.A,2)}, B = ${fmt(f.B,0)}, T₀ = ${fmt(f.T0,0)} °C`,`log η(${t} °C) = ${fmt(L_,2)}`,`Bi = h(e/2)/k = ${h.value}×${fmt(th.value/2000,4)}/${g.k} = ${fmt(Bi,2)}`,`σ_superficie ≈ 0,6·Eα/(1 − ν)·(T_abl − T_def)·Bi/(1 + Bi) = ${fmt(sc,0)} MPa`]);
+  }
+  draw();
+};
+
+/* ---- K1 Fibras y regla de mezclas ---- */
+B.k1=function(stage){
+  const {L,R}=layout(stage,'Introducción a los compuestos y fibras de vidrio','Combina una fibra y una matriz. ¿Cuánto mejora la rigidez si cargas en la dirección de la fibra y cuánto si cargas de lado?');
+  const fi=select(L,{id:'k1f',label:'Fibra',options:Object.keys(FIB).map(k=>[k,FIB[k].n]),value:'EG',on:draw});
+  const ma=select(L,{id:'k1m',label:'Matriz',options:Object.keys(MAT).map(k=>[k,MAT[k].n]),value:'EP',on:draw});
+  const vf=slider(L,{id:'k1v',label:'Fracción de fibra f_f',min:0,max:0.75,step:0.01,value:0.5,on:draw});
+  const vv=slider(L,{id:'k1p',label:'Cavidades f_v',min:0,max:0.1,step:0.005,value:0.02,on:draw});
+  const th=slider(L,{id:'k1t',label:'Ángulo de la carga respecto a la fibra',min:0,max:90,step:1,value:0,unit:'°',on:draw});
+  src(L,'Regla de mezclas, isodeformación e isoesfuerzo, f_m + f_f + f_v = 1 [N]. Fibras: ver Tabla 7-2 [N]; módulos [T]. Fuera de eje: transformación de la lámina ortótropa [T].');
+  const cv=canvas(R,260);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'Con 50 % de vidrio E en epóxica, ¿qué porcentaje de la carga longitudinal soportan las fibras? ¿Por qué eso justifica que la matriz pueda ser un plástico “débil”?');
+  function props(f,m,ff,fv,deg){const fm=1-ff-fv;const E1=f.E*ff+m.E*fm;const E2=1/(ff/f.E+fm/m.E)*(1-1.5*fv);const Gf=f.E/(2*1.22),Gm=m.E/(2*1.35);const G12=1/(ff/Gf+fm/Gm);const n12=0.22*ff+0.35*fm;
+    const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t);const Ex=1/(c**4/E1+(1/G12-2*n12/E1)*s*s*c*c+s**4/E2);return{fm,E1,E2,G12,Ex}}
+  function draw(){
+    const f=FIB[fi.value],m=MAT[ma.value],ff=+vf.value,fv=+vv.value,deg=+th.value;if(ff+fv>0.95){vf.value=0.95-fv}
+    const p=props(f,m,ff,fv,deg);const rho=m.rho*p.fm+f.rho*ff;const Ff=f.E*ff/(m.E*p.fm);const share=Ff/(1+Ff);
+    const sig=f.s*ff+m.E*(f.s/f.E)*p.fm;
+    const A=[],Bq=[],Cq=[];for(let i=0;i<=75;i++){const x=i/100;const q=props(f,m,x,fv,0);A.push([x,q.E1]);Bq.push([x,q.E2]);Cq.push([x,props(f,m,x,fv,deg).Ex])}
+    plot(cv,{xmin:0,xmax:0.75,ymin:0,ymax:Math.max(f.E*0.75+m.E,10),xlabel:'Fracción de fibra f_f',ylabel:'Módulo del compuesto (GPa)',series:[{pts:A,color:css('--comp')},{pts:Bq,color:css('--cer')},{pts:Cq,color:css('--s5'),dash:[5,4]}],points:[{x:ff,y:p.Ex,color:css('--fg'),label:fmt(p.Ex,1)+' GPa a '+deg+'°'}]});
+    lg([[css('--comp'),'isodeformación (0°, longitudinal)'],[css('--cer'),'isoesfuerzo (90°, transversal)'],[css('--s5'),'carga a '+deg+'°']]);
+    K([['Densidad ρc',fmt(rho,2)+' g/cm³'],['E longitudinal',fmt(p.E1,1)+' GPa'],['E transversal',fmt(p.E2,1)+' GPa'],['E a '+deg+'°',fmt(p.Ex,1)+' GPa'],['Carga en las fibras',fmt(share*100,1)+' %'],['σ longitudinal',fmt(sig*1000,0)+' MPa'],['Módulo específico',fmt(p.Ex/rho,1)+' GPa·cm³/g']]);
+    V(deg<15?'good':deg<45?'warn':'bad',deg<15?'Carga alineada: las fibras trabajan y el compuesto es muy rígido.':deg<45?'Carga fuera de eje: la rigidez cae rápido; la matriz y el corte empiezan a mandar.':'Carga casi transversal: el compuesto es apenas más rígido que la matriz. Hace falta un laminado con capas a otros ángulos.');
+    S([`f_m = 1 − f_f − f_v = 1 − ${ff} − ${fv} = ${fmt(p.fm,3)}`,`ρc = ρm f_m + ρf f_f = ${m.rho}×${fmt(p.fm,3)} + ${f.rho}×${ff} = ${fmt(rho,3)} g/cm³`,`Isodeformación: Ec = Em f_m + Ef f_f = ${m.E}×${fmt(p.fm,3)} + ${f.E}×${ff} = ${fmt(p.E1,2)} GPa`,`Isoesfuerzo: Ec = Ef Em/(f_m Ef + f_f Em) = ${fmt(p.E2,2)} GPa`,`Ff/Fm = Ef f_f/(Em f_m) = ${fmt(Ff,2)} → fibras llevan ${fmt(share*100,1)} % de la carga`]);
+  }
+  draw();
+};
+
+/* ---- K2 Plásticos reforzados y molde abierto ---- */
+B.k2=function(stage){
+  const {L,R}=layout(stage,'Plásticos reforzados y procesos de molde abierto','Elige cómo fabricar un casco de lancha o un tubo. Cada proceso deja una fracción de fibra, una orientación y unas burbujas distintas.');
+  const pr=select(L,{id:'k2p',label:'Proceso',options:[['hand','Contacto manual (hand lay-up)'],['spray','Aspersión (spray-up)'],['vac','Bolsa de vacío'],['fw','Enrollamiento filamentario'],['pul','Pultrusión'],['rtm','RTM (molde cerrado)']],value:'hand',on:draw});
+  const fl=slider(L,{id:'k2l',label:'Longitud de fibra (picada)',min:0.2,max:50,step:0.1,value:25,unit:'mm',on:draw});
+  src(L,'Procesos [N]. Rangos de fracción de fibra, porosidad y eficiencia de orientación (Krenchel) [T]. Longitud crítica lc = σf d/(2τ) con d = 13 µm, τ = 30 MPa [T]. Vidrio E en poliéster.');
+  const cv=canvas(R,260);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'La aspersión es barata y rápida, pero deja fibra corta y al azar. ¿En qué tipo de pieza aceptarías esa pérdida de rigidez?');
+  const P={hand:{n:'Contacto manual',vf:0.30,vo:0.04,eta:0.5,cont:true,mold:'abierto',rate:'bajo',size:'grande'},
+    spray:{n:'Aspersión',vf:0.22,vo:0.05,eta:0.375,cont:false,mold:'abierto',rate:'medio',size:'grande'},
+    vac:{n:'Bolsa de vacío',vf:0.52,vo:0.015,eta:0.5,cont:true,mold:'abierto',rate:'bajo',size:'grande'},
+    fw:{n:'Enrollamiento filamentario',vf:0.62,vo:0.015,eta:0.9,cont:true,mold:'mandril',rate:'alto',size:'cilíndrica'},
+    pul:{n:'Pultrusión',vf:0.62,vo:0.008,eta:1.0,cont:true,mold:'troquel',rate:'continuo',size:'perfil constante'},
+    rtm:{n:'RTM',vf:0.50,vo:0.01,eta:0.5,cont:true,mold:'cerrado',rate:'medio',size:'mediana'}};
+  function Eof(p,len){const f=FIB.EG,m=MAT.UP;const lc=f.s*1000*0.013/(2*30);const el=p.cont?1:Math.max(0,1-lc/(2*len));const E=(p.eta*el*f.E*p.vf+m.E*(1-p.vf-p.vo))*(1-2*p.vo);return{E,lc,el}}
+  function draw(){
+    const p=P[pr.value],len=+fl.value;const r=Eof(p,len);const rho=FIB.EG.rho*p.vf+MAT.UP.rho*(1-p.vf-p.vo);
+    bars(cv,{ylabel:'Módulo en la dirección principal (GPa)',items:Object.keys(P).map(k=>({label:P[k].n,value:Eof(P[k],len).E,color:css('--comp'),dim:k!==pr.value}))});
+    K([['Fracción de fibra',fmt(p.vf*100,0)+' %'],['Cavidades',fmt(p.vo*100,1)+' %'],['Eficiencia de orientación',fmt(p.eta,3)],['Eficiencia de longitud',fmt(r.el,2)],['Módulo',fmt(r.E,1)+' GPa'],['Densidad',fmt(rho,2)+' g/cm³'],['Molde / pieza',p.mold+' · '+p.size],['Ritmo de producción',p.rate]]);
+    V(r.E>25?'good':r.E>12?'warn':'bad',`${p.n}: ${p.cont?'fibra continua':'fibra picada de '+fmt(len,1)+' mm'}${!p.cont&&len<r.lc?' — <b>más corta que la longitud crítica</b>, la fibra casi no refuerza':''}. Módulo ≈ ${fmt(r.E,1)} GPa.`);
+    S([`lc = σf·d/(2τ) = ${FIB.EG.s*1000}×0,013/(2×30) = ${fmt(r.lc,2)} mm`,p.cont?'Fibra continua: eficiencia de longitud = 1':`Eficiencia de longitud = 1 − lc/(2l) = 1 − ${fmt(r.lc,2)}/(2×${len}) = ${fmt(r.el,2)}`,`E = [η₀·η_l·Ef·f_f + Em·f_m]·(1 − 2f_v) = ${fmt(r.E,2)} GPa`,'η₀ = 1 (unidireccional), 0,5 (tejido 0/90), 0,375 (mat aleatorio 2D)']);
+  }
+  draw();
+};
+
+/* ---- K3 Hormigón ---- */
+B.k3=function(stage){
+  const {L,R}=layout(stage,'El hormigón','El hormigón es un compuesto de partículas: fuerte a compresión y débil a tracción. Diseña la mezcla y decide cómo reforzar una viga.');
+  const wc=slider(L,{id:'k3w',label:'Relación agua/cemento',min:0.3,max:0.8,step:0.01,value:0.5,on:draw});
+  const age=slider(L,{id:'k3a',label:'Edad de curado',min:1,max:90,step:1,value:28,unit:'días',on:draw});
+  L.append(el('h3',null,'Viga simplemente apoyada (0,30 × 0,60 m)'));
+  const span=slider(L,{id:'k3L',label:'Luz',min:4,max:14,step:0.5,value:8,unit:'m',on:draw});
+  const wl=slider(L,{id:'k3q',label:'Carga distribuida',min:5,max:60,step:1,value:25,unit:'kN/m',on:draw});
+  const mode=seg(L,{label:'Refuerzo',options:[['none','Sin refuerzo'],['rebar','Barras de acero'],['pre','Pretensado']],value:'none',on:draw});
+  const Pp=slider(L,{id:'k3P',label:'Fuerza de pretensado P',min:200,max:3000,step:50,value:1200,unit:'kN',on:draw});
+  src(L,'Composición, ensayo a 28 días, refuerzo y pretensado [N]. Ley de Abrams f\'c = 96,5/7^(a/c) MPa; madurez f(t) = f₂₈·t/(4 + 0,85t); módulo de rotura 0,62√f\'c (ACI) [T]. Excentricidad del cable 0,20 m.');
+  const cv=canvas(R,240);const cb=canvas(R,180);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'¿Por qué agregar más agua facilita colar el hormigón pero baja su resistencia? Piensa en los poros que deja el agua que no reacciona.');
+  function draw(){
+    const w=+wc.value,d=+age.value;const f28=96.5/Math.pow(7,w);const fd=f28*d/(4+0.85*d);
+    plot(cv,{xmin:0.3,xmax:0.8,ymin:0,ymax:80,xlabel:'Relación agua/cemento',ylabel:"f'c a 28 días (MPa)",series:[{pts:Array.from({length:51},(_,i)=>{const x=0.3+i*0.01;return[x,96.5/Math.pow(7,x)]}),color:css('--comp')}],points:[{x:w,y:f28,color:css('--fg'),label:fmt(f28,1)+' MPa'}]});
+    const b=0.3,h=0.6,A=b*h,Sx=b*h*h/6,e=0.2;const M=(+wl.value)*Math.pow(+span.value,2)/8;// kN·m
+    const ft=0.62*Math.sqrt(fd);let P=mode.value==='pre'?+Pp.value:0;
+    const top=(-P/A+P*e/Sx-M/Sx)/1000,bot=(-P/A-P*e/Sx+M/Sx)/1000;// MPa, + tracción
+    // stress diagram
+    const {g,w:W,h:H}=prep(cb);const cx=W/2,x0=40,y0=20,y1=H-20;const sc=(W/2-60)/Math.max(Math.abs(top),Math.abs(bot),ft,1);
+    g.strokeStyle=css('--axis');g.strokeRect(x0,y0,40,y1-y0);g.fillStyle=css('--muted');g.font='11px "IBM Plex Sans",sans-serif';g.fillText('sección',x0,y1+14);
+    g.beginPath();g.moveTo(cx,y0);g.lineTo(cx,y1);g.stroke();
+    g.fillStyle=css('--comp');g.globalAlpha=.3;g.beginPath();g.moveTo(cx,y0);g.lineTo(cx+top*sc,y0);g.lineTo(cx+bot*sc,y1);g.lineTo(cx,y1);g.closePath();g.fill();g.globalAlpha=1;
+    g.strokeStyle=css('--bad');g.setLineDash([4,4]);g.beginPath();g.moveTo(cx+ft*sc,y0);g.lineTo(cx+ft*sc,y1);g.stroke();g.setLineDash([]);
+    g.fillStyle=css('--fg');g.textAlign='left';g.fillText('arriba: '+fmt(top,2)+' MPa',cx+top*sc+(top>0?6:-110),y0+12);g.fillText('abajo: '+fmt(bot,2)+' MPa',cx+bot*sc+(bot>0?6:-100),y1-4);
+    g.fillStyle=css('--bad');g.fillText('límite a tracción '+fmt(ft,2)+' MPa',cx+ft*sc+4,(y0+y1)/2);g.fillStyle=css('--muted');g.fillText('← compresión | tracción →',cx-70,H-4);
+    K([["f'c a 28 días",fmt(f28,1)+' MPa'],['f a '+d+' días',fmt(fd,1)+' MPa'],['Momento máximo',fmt(M,0)+' kN·m'],['Esfuerzo fibra inferior',fmt(bot,2)+' MPa'],['Esfuerzo fibra superior',fmt(top,2)+' MPa']]);
+    const cmax=0.45*fd;
+    if(mode.value==='rebar'){const As=M/(0.9*0.55*420e3)*1e4;V('good',`Con barras: el acero toma la tracción y el hormigón agrietado solo trabaja a compresión. Área de acero aproximada A_s = M/(0,9·d·f_y) = ${fmt(As,1)} cm² con f_y = 420 MPa.`)}
+    else if(bot>ft)V('bad',`La fibra inferior queda a ${fmt(bot,2)} MPa de tracción, más que los ${fmt(ft,2)} MPa que resiste: la viga se agrieta y falla. Refuércela.`);
+    else if(-Math.min(top,bot)>cmax)V('warn',`Sin grietas, pero la compresión (${fmt(-Math.min(top,bot),1)} MPa) supera 0,45 f'c = ${fmt(cmax,1)} MPa. Baje P o use un hormigón más resistente.`);
+    else V('good','Toda la sección trabaja dentro de los límites: el pretensado eliminó la tracción.');
+    S([`Abrams: f'c = 96,5/7^(${w}) = ${fmt(f28,1)} MPa`,`Edad: f(${d} d) = f₂₈·t/(4 + 0,85t) = ${fmt(fd,1)} MPa`,`M = wL²/8 = ${wl.value}×${span.value}²/8 = ${fmt(M,1)} kN·m; S = bh²/6 = ${fmt(Sx,4)} m³`,`σ_inf = −P/A − Pe/S + M/S = ${fmt(bot,2)} MPa (+ = tracción)`,`Resistencia a tracción ≈ 0,62√f = ${fmt(ft,2)} MPa`]);
+  }
+  draw();
+};
+
+/* ---- K4 Madera ---- */
+B.k4=function(stage){
+  const {L,R}=layout(stage,'La madera y sus compuestos','La madera es un compuesto natural anisótropo: fibras de celulosa en una matriz de lignina. Mira cómo cambian sus propiedades con la dirección y la humedad, y por qué el contrachapado las iguala.');
+  const sp=select(L,{id:'k4s',label:'Especie',options:[['pino','Pino'],['roble','Roble'],['balsa','Balsa'],['eucal','Eucalipto']],value:'pino',on:draw});
+  const mc=slider(L,{id:'k4m',label:'Contenido de humedad',min:0,max:40,step:0.5,value:12,unit:'%',on:draw});
+  const ang=slider(L,{id:'k4a',label:'Ángulo entre la carga y la veta',min:0,max:90,step:1,value:0,unit:'°',on:draw});
+  const pl=slider(L,{id:'k4p',label:'Capas del contrachapado (impar)',min:1,max:11,step:2,value:5,on:draw});
+  src(L,'Anisotropía y contrachapado con capas cruzadas [N]. Propiedades al 12 % de humedad, punto de saturación de fibra 28 %, contracción y fórmula de Hankinson [T].');
+  const cv=canvas(R,260);const lg=legend(R);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'¿Por qué una puerta de madera maciza se atasca en temporada de lluvias pero una de contrachapado no?');
+  const SP={pino:{EL:10.5,ET:0.5,sL:85,sT:3.5,rho:0.50,shT:7.5,shR:4.0},roble:{EL:12.5,ET:0.9,sL:100,sT:5.5,rho:0.70,shT:10,shR:5.0},balsa:{EL:3.5,ET:0.1,sL:20,sT:0.8,rho:0.15,shT:7.6,shR:3.0},eucal:{EL:16,ET:1.0,sL:120,sT:6,rho:0.80,shT:12,shR:6.0}};
+  const FSP=28;
+  function mcf(P12,ratioG,M){if(M>=FSP)return P12*ratioG;return P12*Math.pow(1/ratioG,(12-M)/(FSP-12))}
+  function draw(){
+    const s=SP[sp.value],M=+mc.value,a=+ang.value*Math.PI/180;
+    const EL=mcf(s.EL,0.75,M),ET=mcf(s.ET,0.75,M),sL=mcf(s.sL,0.55,M),sT=mcf(s.sT,0.55,M);
+    const Ea=EL*ET/(EL*Math.sin(a)**2+ET*Math.cos(a)**2);const sa=sL*sT/(sL*Math.sin(a)**2+sT*Math.cos(a)**2);
+    const shr=Math.max(0,(FSP-M)/FSP);const shT=s.shT*shr,shR=s.shR*shr;
+    const n=+pl.value,nL=Math.ceil(n/2),nT=Math.floor(n/2);const Ex=(nL*EL+nT*ET)/n,Ey=(nT*EL+nL*ET)/n;
+    const pts=Array.from({length:91},(_,i)=>{const t=i*Math.PI/180;return[i,EL*ET/(EL*Math.sin(t)**2+ET*Math.cos(t)**2)]});
+    const ply=Array.from({length:91},(_,i)=>{const t=i*Math.PI/180;return[i,Ex*Math.cos(t)**2+Ey*Math.sin(t)**2]});
+    plot(cv,{xmin:0,xmax:90,ymin:0,ymax:EL*1.1,xlabel:'Ángulo carga–veta (°)',ylabel:'Módulo E (GPa)',series:[{pts,color:css('--s5')},{pts:ply,color:css('--comp'),dash:[5,4]}],points:[{x:+ang.value,y:Ea,color:css('--fg'),label:fmt(Ea,2)+' GPa'}]});
+    lg([[css('--s5'),'madera maciza (Hankinson)'],[css('--comp'),'contrachapado de '+n+' capas']]);
+    K([['E paralelo a la veta',fmt(EL,1)+' GPa'],['E perpendicular',fmt(ET,2)+' GPa'],['E a '+ang.value+'°',fmt(Ea,2)+' GPa'],['Resistencia a '+ang.value+'°',fmt(sa,1)+' MPa'],['Contracción tangencial',fmt(shT,1)+' %'],['Contracción radial',fmt(shR,1)+' %'],['Contrachapado Ex / Ey',fmt(Ex,1)+' / '+fmt(Ey,1)+' GPa']]);
+    V(M>FSP?'warn':M<8?'warn':'good',M>FSP?'Madera verde (sobre el punto de saturación): pierde resistencia y aún va a contraerse al secar.':M<8?'Muy seca: rígida, pero si gana humedad se hinchará (sobre todo en dirección tangencial).':'Humedad de servicio normal. La anisotropía es la clave: E a 90° es '+fmt(EL/ET,0)+' veces menor que a 0°.');
+    S([`Hankinson: E(θ) = E_L E_T/(E_L sin²θ + E_T cos²θ) = ${fmt(Ea,2)} GPa`,`Humedad: P = P₁₂·(P₁₂/P_verde)^((12 − M)/(${FSP} − 12)) (bajo el punto de saturación)`,`Contracción tangencial = ${s.shT} % × (${FSP} − ${M})/${FSP} = ${fmt(shT,1)} %`,`Contrachapado: Ex = (${nL}·E_L + ${nT}·E_T)/${n} = ${fmt(Ex,2)} GPa`]);
+  }
+  draw();
+};
+
+/* ---- K5 Tejidos ---- */
+B.k5=function(stage){
+  const {L,R}=layout(stage,'Tejidos','Un tejido coloca fibras en dos direcciones a la vez. El tipo de ligamento decide cuánto se ondula la fibra (rizado), cuánto rigidiza y qué tan fácil se adapta a un molde curvo.');
+  const wv=seg(L,{label:'Ligamento',options:[['ud','Unidireccional'],['plain','Tafetán'],['twill','Sarga 2/2'],['satin','Satén 8H']],value:'plain',on:draw});
+  const fi=select(L,{id:'k5f',label:'Fibra',options:Object.keys(FIB).map(k=>[k,FIB[k].n]),value:'CF',on:draw});
+  const wr=slider(L,{id:'k5w',label:'Fibras en urdimbre (x)',min:0.5,max:1,step:0.05,value:0.5,fmt:v=>fmt(v*100,0)+' %',on:draw});
+  const vf=slider(L,{id:'k5v',label:'Fracción de fibra',min:0.3,max:0.65,step:0.01,value:0.5,on:draw});
+  src(L,'Tejidos 2D/3D distribuyen la resistencia en varias direcciones [N]. Factores de rizado y drapeabilidad [T]. Matriz epóxica.');
+  const cv=canvas(R,240);const K=kpis(R);const V=verdict(R);const S=steps(R);
+  think(R,'¿Por qué el satén, que es el ligamento más rígido, también es el que mejor se adapta a una superficie de doble curvatura?');
+  const W={ud:{n:'Unidireccional',k:1,drape:'baja (se abre)',float:99},plain:{n:'Tafetán',k:0.85,drape:'baja',float:1},twill:{n:'Sarga 2/2',k:0.9,drape:'media',float:2},satin:{n:'Satén 8H',k:0.95,drape:'alta',float:7}};
+  function draw(){
+    const w=W[wv.value],f=FIB[fi.value],m=MAT.EP,ff=+vf.value;const x=wv.value==='ud'?1:+wr.value;
+    const E1=f.E*ff+m.E*(1-ff),E2=1/(ff/f.E+(1-ff)/m.E);const Ex=w.k*(x*E1+(1-x)*E2),Ey=w.k*((1-x)*E1+x*E2);
+    K([['Ex (urdimbre)',fmt(Ex,1)+' GPa'],['Ey (trama)',fmt(Ey,1)+' GPa'],['Factor por rizado',fmt(w.k,2)],['Drapeabilidad',w.drape]]);
+    V(wv.value==='ud'?'warn':'good',wv.value==='ud'?'Unidireccional: máxima rigidez en x, pero en y es casi solo matriz.':`${w.n}: rigidez repartida ${fmt(Ex,1)} / ${fmt(Ey,1)} GPa; el rizado le quita ${fmt((1-w.k)*100,0)} % frente a capas rectas.`);
+    S([`E₁ = Ef f_f + Em f_m = ${fmt(E1,1)} GPa; E₂ = ${fmt(E2,2)} GPa`,`Ex = k·[x·E₁ + (1 − x)·E₂] = ${w.k}×[${x}×${fmt(E1,1)} + ${fmt(1-x,2)}×${fmt(E2,2)}] = ${fmt(Ex,1)} GPa`,`Ey = k·[(1 − x)·E₁ + x·E₂] = ${fmt(Ey,1)} GPa`,'El rizado inclina la fibra: una fibra ondulada se estira antes de cargar, como un resorte.']);
+    // weave drawing
+    const {g,w:Wd,h:H}=prep(cv);const n=8,cs=Math.min((Wd-40)/n,(H-40)/n);const ox=(Wd-cs*n)/2,oy=20;
+    const cw=css('--comp'),cc=css('--cer');
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){let warpUp;
+      if(wv.value==='ud')warpUp=true;else if(wv.value==='plain')warpUp=(i+j)%2===0;else if(wv.value==='twill')warpUp=((i+j)%4)<2;else warpUp=((j*3+i)%8)!==0;
+      g.fillStyle=warpUp?cw:cc;g.globalAlpha=warpUp?.85:.65;g.fillRect(ox+i*cs+1,oy+j*cs+1,cs-2,cs-2);g.globalAlpha=1;
+      g.strokeStyle=css('--bg');g.lineWidth=1;g.beginPath();if(warpUp){g.moveTo(ox+i*cs+cs/2,oy+j*cs+2);g.lineTo(ox+i*cs+cs/2,oy+j*cs+cs-2)}else{g.moveTo(ox+i*cs+2,oy+j*cs+cs/2);g.lineTo(ox+i*cs+cs-2,oy+j*cs+cs/2)}g.stroke()}
+    g.fillStyle=css('--muted');g.font='11px "IBM Plex Sans",sans-serif';g.textAlign='left';g.fillText('azul: urdimbre por encima · naranja: trama por encima',ox,H-4);
+  }
+  draw();
+};
+
+/* ================= NAVIGATION ================= */
+const FAM=[
+  {id:'poly',n:'Polímeros y elastómeros',acc:'--poly',b:[['p1','División y estructura'],['p2','Procesado'],['p3','Termoplásticos y termoestables'],['p4','Elastómeros']]},
+  {id:'cer',n:'Cerámicos',acc:'--cer',b:[['c1','Estructuras'],['c2','Procesamiento'],['c3','Cerámicos de ingeniería'],['c4','El vidrio']]},
+  {id:'comp',n:'Compuestos',acc:'--comp',b:[['k1','Fibras y regla de mezclas'],['k2','Plásticos reforzados'],['k3','Hormigón'],['k4','Madera'],['k5','Tejidos']]}
+];
+let curFam=0,curB='p1';
+function renderNav(){
+  const tabs=$('#tabs');tabs.innerHTML='';FAM.forEach((f,i)=>{const b=el('button',{class:'tab',role:'tab','aria-selected':i===curFam},f.n);b.addEventListener('click',()=>{curFam=i;curB=f.b[0][0];go()});tabs.append(b)});
+  const bs=$('#benches');bs.innerHTML='';FAM[curFam].b.forEach(([id,n])=>{const b=el('button',{class:'bench',role:'tab','aria-selected':id===curB},n);b.addEventListener('click',()=>{curB=id;go()});bs.append(b)});
+}
+function go(){document.documentElement.style.setProperty('--acc',css(FAM[curFam].acc));renderNav();B[curB]($('#stage'));try{history.replaceState(null,'','#'+curB)}catch(e){}}
+const h=(location.hash||'').slice(1);FAM.forEach((f,i)=>f.b.forEach(([id])=>{if(id===h){curFam=i;curB=id}}));
+go();
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>B[curB]($('#stage')),200)});
+window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>go());
+})();
+</script>

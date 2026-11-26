@@ -1,0 +1,538 @@
+<title>Laboratorio de Metalurgia Virtual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: mesa de laboratorio — pestañas por tema; cada simulador es un banco: gráfica blueprint a la izquierda, mandos y desarrollo a la derecha */
+:root {
+  --bg: #EEF2F7; --surface: #FFFFFF; --ink: #142235; --muted: #586A80; --line: #D3DDE8;
+  --accent: #1F5FA8; --heat: #C7681A; --ok: #2E7D57; --warn: #B8434F; --chip: #E6EEF7; --code: #F4F7FB;
+  --display: "Zilla Slab", "Rockwell", Georgia, serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0A1626; --surface: #102238; --ink: #E6EEF7; --muted: #93A7BE; --line: #23395A;
+  --accent: #6FB2F2; --heat: #F2A15A; --ok: #6DD3A0; --warn: #F28C96; --chip: #17304E; --code: #0C1B2E; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0A1626; --surface: #102238; --ink: #E6EEF7; --muted: #93A7BE; --line: #23395A;
+  --accent: #6FB2F2; --heat: #F2A15A; --ok: #6DD3A0; --warn: #F28C96; --chip: #17304E; --code: #0C1B2E; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; margin: 0 }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 56px }
+header.top { display: grid; gap: 6px; margin-bottom: 22px }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--heat) }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 4.4vw, 46px); line-height: 1.05; margin: 0; text-wrap: balance }
+.lede { color: var(--muted); max-width: 70ch; margin: 0 }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px }
+nav.tabs button { font: 600 15px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer }
+nav.tabs button span { font-family: var(--mono); color: var(--heat); margin-right: 6px; font-size: 13px }
+nav.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface) }
+nav.tabs button[aria-selected="true"] span { color: var(--surface) }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--heat); outline-offset: 2px }
+.panel { display: grid; gap: 26px }
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px }
+.sim-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline }
+.sim-head h2 { font-family: var(--display); font-weight: 700; font-size: 25px; margin: 0; text-wrap: balance }
+.slides { font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--chip); border-radius: 6px; padding: 3px 8px }
+.sim-intro { margin: 0; color: var(--muted); max-width: 80ch }
+.bench { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr) } }
+.plotbox { min-width: 0 }
+canvas { width: 100%; display: block; border-radius: 10px; touch-action: none; cursor: crosshair; background: #0E2A47 }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0 }
+.controls { display: grid; gap: 12px; min-width: 0 }
+.ctl { display: grid; gap: 4px }
+.ctl label { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 15px }
+.ctl label output { font-family: var(--mono); font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums }
+input[type=range] { width: 100%; accent-color: var(--accent) }
+.presets { display: flex; flex-wrap: wrap; gap: 6px }
+.presets button, .btn { font: 600 13px var(--body); color: var(--accent); background: var(--chip); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer }
+.presets button:hover, .btn:hover { border-color: var(--accent) }
+.result { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px }
+.state { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.2 }
+.state small { display: block; font-family: var(--body); font-size: 14px; font-weight: 400; color: var(--muted) }
+.pill { display: inline-block; font: 600 12px var(--mono); padding: 3px 8px; border-radius: 999px; background: var(--chip); color: var(--ink); letter-spacing: .04em }
+.pill.ok { color: var(--ok) } .pill.warn { color: var(--warn) } .pill.heat { color: var(--heat) }
+.bars { display: grid; gap: 6px }
+.bar { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr 4.2em; gap: 8px; align-items: center; font-size: 14px }
+.bar .track { height: 10px; background: var(--chip); border-radius: 6px; overflow: hidden }
+.bar .fill { height: 100%; background: var(--accent); border-radius: 6px }
+.bar .fill.alt { background: var(--heat) }
+.bar b { font-family: var(--mono); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums }
+details.steps { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px }
+details.steps summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent) }
+pre.math { font-family: var(--mono); font-size: 13px; line-height: 1.65; margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+.grid-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+@media (max-width: 520px) { .grid-in { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.grid-in label { display: grid; gap: 2px; font-size: 13px; font-weight: 600; color: var(--muted) }
+.grid-in input, select { font: 15px var(--mono); color: var(--ink); background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; width: 100% }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px }
+.note { font-size: 13px; color: var(--muted); margin: 0 }
+footer { margin-top: 30px; color: var(--muted); font-size: 13px; max-width: 80ch }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Ciencia de Materiales · Aplicaciones en Ingeniería</div>
+    <h1>Laboratorio de Metalurgia Virtual</h1>
+    <p class="lede">Once simuladores que acompañan las 60 diapositivas: cada banco reproduce un cálculo de la presentación, permite mover las variables y muestra el desarrollo paso a paso. Haga clic o arrastre sobre las gráficas para elegir el punto de trabajo.</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Temas">
+    <button role="tab" id="tab-t1" aria-controls="p-t1" aria-selected="true"><span>T1</span>Aceros</button>
+    <button role="tab" id="tab-t2" aria-controls="p-t2" aria-selected="false"><span>T2</span>Inoxidables y fundiciones</button>
+    <button role="tab" id="tab-t3" aria-controls="p-t3" aria-selected="false"><span>T3</span>Al, Mg, Ti</button>
+    <button role="tab" id="tab-t4" aria-controls="p-t4" aria-selected="false"><span>T4</span>Cu, Zn, Sn, Pb</button>
+  </nav>
+
+  <section class="panel" id="p-t1" role="tabpanel" aria-labelledby="tab-t1">
+    <article class="sim" id="s-fec"></article>
+    <article class="sim" id="s-cct"></article>
+    <article class="sim" id="s-carb"></article>
+  </section>
+  <section class="panel" id="p-t2" role="tabpanel" aria-labelledby="tab-t2" hidden>
+    <article class="sim" id="s-sch"></article>
+    <article class="sim" id="s-pol"></article>
+  </section>
+  <section class="panel" id="p-t3" role="tabpanel" aria-labelledby="tab-t3" hidden>
+    <article class="sim" id="s-alcu"></article>
+    <article class="sim" id="s-age"></article>
+    <article class="sim" id="s-dens"></article>
+  </section>
+  <section class="panel" id="p-t4" role="tabpanel" aria-labelledby="tab-t4" hidden>
+    <article class="sim" id="s-pour"></article>
+    <article class="sim" id="s-cell"></article>
+    <article class="sim" id="s-pbsn"></article>
+  </section>
+  <footer>Modelos didácticos: los diagramas Fe–Fe₃C, Al–Cu, Pb–Sn y Schaeffler son trazados aproximados de los diagramas publicados; la cinética de enfriamiento usa Avrami con la regla de aditividad y reproduce sólo la tendencia de la velocidad crítica. Referencia principal: J. Newell, <i>Ciencia de materiales: aplicaciones en ingeniería</i> (Alfaomega, 2011).</footer>
+</div>
+
+<script>
+/*MODELS*/
+</script>
+<script>
+// ===== Utilidades de interfaz =====
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = (v, d = 2) => Number(v).toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = v => fmt(v * 100, 1) + " %";
+const sci = (v, d = 2) => { if (v === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(v))); const m = v / 10 ** e;
+  const sup = String(e).replace(/-/g, "⁻").replace(/\d/g, c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]); return fmt(m, d) + "×10" + sup; };
+const P = { bg: "#0E2A47", grid: "rgba(93,140,190,.28)", grid2: "rgba(93,140,190,.12)", ln: "#EAF3FB", cy: "#5CC8F0", or: "#F59E3B", mu: "#9DB9D6", gr: "#7ED6A5", rd: "#F27C8F" };
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function shell(el, { title, slides, intro, controls, hint }) {
+  el.innerHTML = `<div class="sim-head"><h2>${title}</h2><span class="slides">${slides}</span></div>
+    <p class="sim-intro">${intro}</p>
+    <div class="bench"><div class="plotbox"><canvas></canvas><p class="hint">${hint || ""}</p></div>
+    <div class="controls">${controls}<div class="result"></div></div></div>`;
+  return { cv: $("canvas", el), res: $(".result", el) };
+}
+function slider(id, label, min, max, step, val, unit = "") {
+  return `<div class="ctl"><label for="${id}">${label} <output id="${id}-o"></output></label>
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" data-unit="${unit}"></div>`;
+}
+function bars(rows, alt = false) {
+  return `<div class="bars">${rows.map(([n, v], i) => `<div class="bar"><span>${n}</span><div class="track"><div class="fill${(alt && i % 2) ? " alt" : ""}" style="width:${Math.max(0, Math.min(100, v * 100))}%"></div></div><b>${pct(v)}</b></div>`).join("")}</div>`;
+}
+const steps = (txt, open = true) => `<details class="steps"${open ? " open" : ""}><summary>Desarrollo paso a paso</summary><pre class="math">${txt}</pre></details>`;
+
+class Plot {
+  constructor(cv, o) { this.cv = cv; this.o = o; this.ctx = cv.getContext("2d"); }
+  size() { const w = this.cv.clientWidth || 600, h = Math.round(w * (this.o.aspect || 0.68)), d = devicePixelRatio || 1;
+    this.cv.width = w * d; this.cv.height = h * d; this.cv.style.height = h + "px"; this.ctx.setTransform(d, 0, 0, d, 0, 0);
+    this.W = w; this.H = h; this.fs = w < 480 ? 10.5 : 12; this.l = w < 480 ? 44 : 56; this.r = 14; this.t = 14; this.b = w < 480 ? 34 : 40; }
+  fx(v, a, b, lg) { return lg ? (Math.log10(v) - Math.log10(a)) / (Math.log10(b) - Math.log10(a)) : (v - a) / (b - a); }
+  X(v) { const o = this.o; return this.l + this.fx(v, o.x0, o.x1, o.xlog) * (this.W - this.l - this.r); }
+  Y(v) { const o = this.o; return this.H - this.b - this.fx(v, o.y0, o.y1, o.ylog) * (this.H - this.t - this.b); }
+  ix(px) { const o = this.o, f = (px - this.l) / (this.W - this.l - this.r); return o.xlog ? 10 ** (Math.log10(o.x0) + f * (Math.log10(o.x1) - Math.log10(o.x0))) : o.x0 + f * (o.x1 - o.x0); }
+  iy(py) { const o = this.o, f = (this.H - this.b - py) / (this.H - this.t - this.b); return o.ylog ? 10 ** (Math.log10(o.y0) + f * (Math.log10(o.y1) - Math.log10(o.y0))) : o.y0 + f * (o.y1 - o.y0); }
+  frame(xt, yt, xl, yl, xf = v => v, yf = v => v) {
+    const c = this.ctx; c.fillStyle = P.bg; c.fillRect(0, 0, this.W, this.H);
+    c.lineWidth = 1; c.font = `${this.fs}px JetBrains Mono, monospace`;
+    xt.forEach(v => { const x = this.X(v); c.strokeStyle = P.grid; c.beginPath(); c.moveTo(x, this.t); c.lineTo(x, this.H - this.b); c.stroke();
+      c.fillStyle = P.mu; c.textAlign = "center"; c.fillText(xf(v), x, this.H - this.b + this.fs + 4); });
+    yt.forEach(v => { const y = this.Y(v); c.strokeStyle = P.grid; c.beginPath(); c.moveTo(this.l, y); c.lineTo(this.W - this.r, y); c.stroke();
+      c.fillStyle = P.mu; c.textAlign = "right"; c.fillText(yf(v), this.l - 6, y + 4); });
+    c.strokeStyle = P.mu; c.strokeRect(this.l, this.t, this.W - this.l - this.r, this.H - this.t - this.b);
+    c.fillStyle = P.ln; c.font = `${this.fs}px Source Sans 3, sans-serif`; c.textAlign = "center";
+    c.fillText(xl, (this.l + this.W - this.r) / 2, this.H - 6);
+    c.save(); c.translate(12, (this.t + this.H - this.b) / 2); c.rotate(-Math.PI / 2); c.fillText(yl, 0, 0); c.restore();
+  }
+  clip(fn) { const c = this.ctx; c.save(); c.beginPath(); c.rect(this.l, this.t, this.W - this.l - this.r, this.H - this.t - this.b); c.clip(); fn(); c.restore(); }
+  line(pts, col = P.ln, w = 2, dash = []) { const c = this.ctx; c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash); c.beginPath();
+    pts.forEach(([x, y], i) => i ? c.lineTo(this.X(x), this.Y(y)) : c.moveTo(this.X(x), this.Y(y))); c.stroke(); c.setLineDash([]); }
+  fn(f, a, b, col, w = 2, dash = [], n = 200) { const pts = []; for (let i = 0; i <= n; i++) { const x = this.o.xlog ? 10 ** (Math.log10(a) + i / n * (Math.log10(b) - Math.log10(a))) : a + (b - a) * i / n; pts.push([x, f(x)]); } this.line(pts, col, w, dash); }
+  text(x, y, s, col = P.ln, al = "center", size, bold) { const c = this.ctx; c.fillStyle = col; c.textAlign = al;
+    c.font = `${bold ? "600 " : ""}${size || this.fs + 1}px Source Sans 3, sans-serif`; c.fillText(s, this.X(x), this.Y(y)); }
+  dot(x, y, col = P.or, r = 6) { const c = this.ctx; c.fillStyle = col; c.strokeStyle = P.bg; c.lineWidth = 2; c.beginPath(); c.arc(this.X(x), this.Y(y), r, 0, 7); c.fill(); c.stroke(); }
+  hline(y, col, dash = [5, 4], w = 1.2) { this.line([[this.o.x0, y], [this.o.x1, y]], col, w, dash); }
+  drag(cb) { const h = e => { if (e.type === "pointermove" && !e.buttons) return; const r = this.cv.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top; if (px < this.l || px > this.W - this.r || py < this.t || py > this.H - this.b) return; cb(this.ix(px), this.iy(py)); };
+    this.cv.addEventListener("pointerdown", e => { this.cv.setPointerCapture(e.pointerId); h(e); }); this.cv.addEventListener("pointermove", h); }
+}
+const ticks = (a, b, s) => { const r = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) r.push(+v.toFixed(6)); return r; };
+function bind(el, ids, upd) { ids.forEach(id => { const i = $("#" + id, el); i.addEventListener("input", upd); }); }
+function out(el, id, txt) { $("#" + id + "-o", el).textContent = txt; }
+const redraws = []; let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => redraws.forEach(f => f()), 120); });
+
+// ===== Simulador genérico de diagrama de fases =====
+function phaseSim(el, cfg) {
+  const ui = shell(el, { title: cfg.title, slides: cfg.slides, intro: cfg.intro, hint: "Clic o arrastre sobre el diagrama para fijar composición y temperatura.",
+    controls: slider(cfg.id + "c", cfg.clabel, cfg.x0, cfg.x1, cfg.cstep, cfg.c0, cfg.cunit) + slider(cfg.id + "T", "Temperatura", cfg.y0, cfg.y1, 1, cfg.T0, "°C")
+      + `<div class="presets">${cfg.presets.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join("")}</div>` });
+  const pl = new Plot(ui.cv, { x0: cfg.x0, x1: cfg.x1, y0: cfg.y0, y1: cfg.y1, aspect: cfg.aspect || 0.7 });
+  const ic = $("#" + cfg.id + "c", el), iT = $("#" + cfg.id + "T", el);
+  function draw() {
+    const c = +ic.value, T = +iT.value, r = cfg.classify(c, T);
+    out(el, cfg.id + "c", fmt(c, 2) + " " + cfg.cunit); out(el, cfg.id + "T", T + " °C");
+    pl.size(); pl.frame(ticks(cfg.x0, cfg.x1, cfg.xstep), ticks(cfg.y0, cfg.y1, cfg.ystep), cfg.xlabel, "Temperatura (°C)");
+    pl.clip(() => { cfg.drawLines(pl); cfg.labels.forEach(([x, y, s]) => pl.text(x, y, s, P.ln, "center"));
+      const ph = r.ph || r.phases;
+      if (ph && ph.length === 2) { pl.line([[ph[0][1], T], [ph[1][1], T]], P.or, 3); ph.forEach(p => pl.dot(p[1], T, P.or, 5)); }
+      pl.line([[c, cfg.y0], [c, cfg.y1]], "rgba(126,214,165,.35)", 1, [3, 4]); pl.dot(c, T, P.gr, 7); });
+    const ph = r.ph || r.phases || [];
+    let s = "";
+    if (ph.length === 2) { const [a, b] = ph;
+      s = `Línea de reparto a ${T} °C: C(${a[0]}) = ${fmt(a[1], 3)} · C(${b[0]}) = ${fmt(b[1], 3)}\nW(${a[0]}) = (C(${b[0]}) − C₀)/(C(${b[0]}) − C(${a[0]}))\n        = (${fmt(b[1], 3)} − ${fmt(c, 3)})/(${fmt(b[1], 3)} − ${fmt(a[1], 3)})\n        = ${fmt(b[1] - c, 3)}/${fmt(b[1] - a[1], 3)} = ${fmt(a[2], 3)} → ${pct(a[2])}\nW(${b[0]}) = 1 − ${fmt(a[2], 3)} = ${fmt(b[2], 3)} → ${pct(b[2])}`; }
+    else if (ph.length === 1) s = `Una sola fase: ${ph[0][0]} con la composición global (${fmt(c, 2)} ${cfg.cunit}).\nNo hay línea de reparto: W = 100 %.`;
+    if (r.micro) s += "\n\n" + cfg.microText(c, r);
+    ui.res.innerHTML = `<div class="state">${r.name}<small>${fmt(c, 2)} ${cfg.cunit} · ${T} °C</small></div>
+      ${ph.length ? `<div><span class="pill">FASES</span></div>` + bars(ph.map(p => [`${p[0]} (${fmt(p[1], 2)} ${cfg.cunit})`, p[2]])) : ""}
+      ${r.micro ? `<div><span class="pill heat">MICROCONSTITUYENTES</span></div>` + bars(r.micro, true) : ""}
+      ${cfg.extra ? cfg.extra(c, T, r) : ""}${s ? steps(s, false) : ""}`;
+  }
+  bind(el, [cfg.id + "c", cfg.id + "T"], draw);
+  pl.drag((x, y) => { ic.value = x.toFixed(2); iT.value = Math.round(y); draw(); });
+  el.querySelectorAll(".presets button").forEach(b => b.addEventListener("click", () => { const p = cfg.presets[+b.dataset.i]; ic.value = p[1]; iT.value = p[2]; draw(); }));
+  redraws.push(draw); return draw;
+}
+
+// ---------- T1 · Fe–Fe3C ----------
+phaseSim($("#s-fec"), {
+  id: "fe", title: "Diagrama Fe–Fe₃C y regla de la palanca", slides: "Diap. 3 · 7 · 8 · 9",
+  intro: "Elija composición y temperatura: el simulador identifica la región, traza la línea de reparto y calcula fases y microconstituyentes como en los ejemplos de 0.40 % C y 1.20 % C.",
+  clabel: "Carbono", cunit: "% C", x0: 0, x1: 6.67, cstep: 0.01, c0: 0.40, y0: 400, y1: 1600, T0: 726, xstep: 1, ystep: 200, xlabel: "Composición (% en peso de C)",
+  presets: [["0.40 %C · 726 °C", 0.40, 726], ["0.40 %C · 760 °C", 0.40, 760], ["1.20 %C · 726 °C", 1.20, 726], ["0.76 %C · 726 °C", 0.76, 726], ["Fundición 3.0 %C · 1200 °C", 3.0, 1200]],
+  classify: feClassify,
+  drawLines(p) {
+    p.line(FE.LIQL); p.line(FE.LIQR); p.line(FE.SOL); p.line([[0, 1538], [0.09, 1493]]); p.line([[0, 1394], [0.09, 1493]], P.ln, 1.2); p.line([[0, 1394], [0.17, 1493]], P.ln, 1.2);
+    p.line([[0.09, 1493], [0.53, 1493]]); p.line([[2.14, 1147], [6.67, 1147]]); p.line(FE.A3, P.cy); p.line(FE.ACM, P.cy);
+    p.line([[0.022, 727], [6.67, 727]]); p.line([[0, 912], [0.022, 727], [0.008, 400]], P.ln, 1.2); p.line([[6.67, 400], [6.67, 1252]], P.ln, 3);
+  },
+  labels: [[2.8, 1460, "L"], [1.0, 1030, "γ"], [3.2, 1290, "L + γ"], [5.6, 1255, "L + Fe₃C"], [4.0, 950, "γ + Fe₃C"], [3.6, 560, "α + Fe₃C"]],
+  microText: (c, r) => c < 0.76 ? `Microconstituyentes (palanca entre 0.022 y 0.76 %C):\nW_perlita = (C₀ − 0.022)/(0.76 − 0.022) = (${fmt(c, 3)} − 0.022)/0.738 = ${fmt(r.micro[1][1], 3)}\nW_α proeutectoide = 1 − ${fmt(r.micro[1][1], 3)} = ${fmt(r.micro[0][1], 3)}`
+    : c <= 2.14 ? `Microconstituyentes (palanca entre 0.76 y 6.67 %C):\nW_Fe₃C' = (C₀ − 0.76)/(6.67 − 0.76) = (${fmt(c, 3)} − 0.76)/5.91 = ${fmt(r.micro[0][1], 3)}\nW_perlita = 1 − ${fmt(r.micro[0][1], 3)} = ${fmt(r.micro[1][1], 3)}` : "Fundición blanca: ledeburita transformada (perlita + Fe₃C) más Fe₃C o perlita primaria.",
+  extra: (c, T) => c <= 2.14 ? `<p class="note">Austenización para temple: ${c < 0.76 ? `A₃ ≈ ${Math.round(interp(FE.A3, c))} °C → T ≈ ${Math.round(interp(FE.A3, c)) + 30}–${Math.round(interp(FE.A3, c)) + 50} °C` : `A₁ = 727 °C → T ≈ 757–777 °C (no superar A_cm ≈ ${Math.round(interp(FE.ACM, c))} °C)`}.</p>` : "",
+});
+
+// ---------- T1 · Enfriamiento continuo ----------
+(function () {
+  const el = $("#s-cct");
+  const ui = shell(el, { title: "Enfriamiento continuo: perlita o martensita", slides: "Diap. 12 · 13 · 14", hint: "Curvas TTT del acero 1080 (punteadas); la trayectoria cambia de color a medida que transforma.",
+    intro: "Ajuste la velocidad de enfriamiento desde 800 °C y observe cuánta austenita se transforma en perlita antes de llegar a Mₛ. Ilustra la velocidad crítica de temple y la dureza resultante.",
+    controls: slider("rate", "Velocidad de enfriamiento", 0, 100, 0.5, 62, "°C/s") + `<div class="presets"><button data-r="1">1 °C/s (horno)</button><button data-r="5.8">5.8 °C/s (aire)</button><button data-r="35">35 °C/s</button><button data-r="140">140 °C/s</button><button data-r="217">217 °C/s (agua)</button></div><div><button class="btn" id="anim">▶ Animar enfriamiento</button></div>` });
+  const pl = new Plot(ui.cv, { x0: 0.1, x1: 1e5, xlog: true, y0: 0, y1: 820, aspect: 0.7 });
+  const ir = $("#rate", el); const toRate = v => 10 ** (Math.log10(0.5) + v / 100 * (Math.log10(500) - Math.log10(0.5)));
+  const fromRate = r => (Math.log10(r) - Math.log10(0.5)) / (Math.log10(500) - Math.log10(0.5)) * 100;
+  let prog = 1, raf;
+  function draw() {
+    const r = toRate(+ir.value), s = coolSim(r); out(el, "rate", fmt(r, r < 10 ? 1 : 0) + " °C/s");
+    pl.size(); pl.frame([0.1, 1, 10, 100, 1e3, 1e4, 1e5], ticks(0, 800, 100), "Tiempo (s, escala log)", "Temperatura (°C)", v => v >= 1e3 ? "10" + "³⁴⁵"[Math.log10(v) - 3] : String(v));
+    pl.clip(() => {
+      const tt = PS.map(p => [p[1], p[0]]), tf = PF.map(p => [p[1], p[0]]); pl.line(tt, P.ln, 1.6, [6, 4]); pl.line(tf, P.cy, 1.6, [6, 4]);
+      pl.hline(727, P.mu); pl.hline(MS, P.or, [], 1.6); pl.hline(520, "rgba(157,185,214,.6)", [2, 4]);
+      pl.text(0.13, 740, "A₁ 727 °C", P.mu, "left"); pl.text(3e4, MS + 10, "Mₛ ≈ 220 °C", P.or, "right"); pl.text(3e4, 530, "fin de perlita", P.mu, "right");
+      pl.text(300, 650, "perlita", P.ln); pl.text(3, 120, "martensita", P.ln);
+      const n = Math.max(2, Math.floor(s.path.length * prog)); const pts = s.path.slice(0, n).filter(q => q[0] >= 0.1);
+      const c = pl.ctx; c.lineWidth = 3.2;
+      for (let i = 1; i < pts.length; i++) { const X = pts[i][2]; c.strokeStyle = X > 0.5 ? P.gr : X > 0.01 ? P.or : P.ln;
+        c.beginPath(); c.moveTo(pl.X(pts[i - 1][0]), pl.Y(pts[i - 1][1])); c.lineTo(pl.X(pts[i][0]), pl.Y(pts[i][1])); c.stroke(); }
+      const last = pts[pts.length - 1]; if (last) pl.dot(last[0], Math.max(0, last[1]), P.gr, 7);
+    });
+    const verdict = s.Xp > 0.99 ? ["100 % perlita", "ok"] : s.Xp < 0.01 ? ["≈ 100 % martensita", "warn"] : ["Perlita + martensita", "heat"];
+    const fine = s.Tavg < 600 ? "fina" : s.Tavg < 680 ? "media" : "gruesa";
+    ui.res.innerHTML = `<div class="state">${verdict[0]}<small>${s.Xp > 0.01 ? `perlita ${fine}, formada a ≈ ${Math.round(s.Tavg)} °C · ` : ""}dureza estimada ≈ ${Math.round(s.HRC)} HRC</small></div>
+      <div><span class="pill ${verdict[1]}">${r >= 140 ? "POR ENCIMA DE LA VELOCIDAD CRÍTICA" : r <= 35 ? "TRANSFORMACIÓN DIFUSIVA COMPLETA" : "ZONA DE TRANSICIÓN"}</span></div>
+      ${bars([["Perlita", s.Xp], ["Martensita", s.Xm]], true)}
+      ${steps(`v = ΔT/Δt → T(t) = 800 − ${fmt(r, 1)}·t\nTiempo hasta Mₛ: (800 − 220)/${fmt(r, 1)} = ${fmt(580 / r, 2)} s\n\nCinética isotérmica (Avrami): y = 1 − exp(−k·tⁿ)\nn y k en cada T salen de las curvas de inicio (1 %) y fin (99 %).\nEj. a 600 °C: n = ${fmt(avramiAt(600).n, 2)}, k = ${sci(avramiAt(600).k)} s⁻ⁿ\n\nEnfriamiento continuo (regla de aditividad):\nse suman los incrementos de transformación paso a paso\nentre 727 y 520 °C → X_perlita = ${fmt(s.Xp, 3)}\nLa austenita restante (${fmt(s.Xm, 3)}) se vuelve martensita bajo Mₛ.\n\nDureza ≈ X_P·H_P + X_M·65 HRC = ${Math.round(s.HRC)} HRC`, false)}
+      <p class="note">Modelo didáctico: la transición real es más abrupta; la diapositiva 13 da ≈ 140 °C/s como velocidad crítica del 1080.</p>`;
+  }
+  function animate() { cancelAnimationFrame(raf); if (reduceMotion) { prog = 1; draw(); return; } prog = 0; const t0 = performance.now();
+    const step = now => { prog = Math.min(1, (now - t0) / 2200); draw(); if (prog < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }
+  ir.addEventListener("input", () => { prog = 1; draw(); });
+  el.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { ir.value = fromRate(+b.dataset.r); prog = 1; draw(); }));
+  $("#anim", el).addEventListener("click", animate); ir.value = fromRate(35); redraws.push(draw); draw();
+})();
+
+// ---------- T1 · Cementación ----------
+(function () {
+  const el = $("#s-carb");
+  const ui = shell(el, { title: "Difusión del carbono: cementación", slides: "Diap. 10", hint: "Perfil C(x) = C_s − (C_s − C₀)·erf[x / (2√(Dt))]. La curva gris es la referencia de 900 °C durante 1 h.",
+    intro: "La ecuación de Arrhenius fija D; la segunda ley de Fick convierte D y el tiempo en un perfil de carbono. Busque la profundidad de capa a la que el acero alcanza 0.40 % C.",
+    controls: slider("cT", "Temperatura", 850, 1050, 5, 900, "°C") + slider("ct", "Tiempo", 0.5, 24, 0.5, 8, "h") + slider("cs", "Carbono superficial C_s", 0.8, 1.2, 0.01, 1.0, "% C") + slider("c0", "Carbono del acero C₀", 0.1, 0.35, 0.01, 0.2, "% C") });
+  const pl = new Plot(ui.cv, { x0: 0, x1: 3, y0: 0, y1: 1.3, aspect: 0.62 });
+  function draw() {
+    const T = +$("#cT", el).value, th = +$("#ct", el).value, Cs = +$("#cs", el).value, C0 = +$("#c0", el).value;
+    out(el, "cT", T + " °C"); out(el, "ct", fmt(th, 1) + " h"); out(el, "cs", fmt(Cs, 2) + " %"); out(el, "c0", fmt(C0, 2) + " %");
+    const D = DC(T), t = th * 3600, L = Math.sqrt(D * t), crit = 0.4;
+    const xc = crit < Cs && crit > C0 ? 2 * L * erfinv((Cs - crit) / (Cs - C0)) * 1000 : NaN;
+    pl.size(); pl.frame(ticks(0, 3, 0.5), ticks(0, 1.2, 0.2), "Profundidad x (mm)", "Carbono (% en peso)", v => fmt(v, 1), v => fmt(v, 1));
+    pl.clip(() => {
+      const Dr = DC(900), Lr = Math.sqrt(Dr * 3600); pl.fn(x => 1.0 - 0.8 * erf(x / 1000 / (2 * Lr)), 0, 3, "rgba(157,185,214,.55)", 1.6, [5, 4]);
+      pl.fn(x => Cs - (Cs - C0) * erf(x / 1000 / (2 * L)), 0, 3, P.or, 3);
+      pl.hline(crit, P.gr, [4, 4]); pl.text(2.95, crit + 0.04, "0.40 % C (criterio de capa)", P.gr, "right");
+      if (!isNaN(xc) && xc < 3) { pl.line([[xc, 0], [xc, crit]], P.gr, 1.4, [3, 3]); pl.dot(xc, crit, P.gr, 6); }
+    });
+    ui.res.innerHTML = `<div class="state">${isNaN(xc) ? "Sin capa definida" : `Capa ≈ ${fmt(xc, 2)} mm`}<small>D = ${sci(D)} m²/s · √(Dt) = ${fmt(L * 1000, 3)} mm</small></div>
+      ${steps(`D = D₀·exp(−Q/RT), D₀ = 2.3×10⁻⁵ m²/s, Q = 148 kJ/mol\nT = ${T} °C = ${fmt(T + 273.15, 2)} K\nQ/RT = 148 000/(8.314 × ${fmt(T + 273.15, 2)}) = ${fmt(148000 / (R * (T + 273.15)), 3)}\nD = 2.3×10⁻⁵ × ${sci(Math.exp(-148000 / (R * (T + 273.15))))} = ${sci(D)} m²/s\n\nt = ${fmt(th, 1)} h = ${fmt(t, 0)} s\n√(Dt) = √(${sci(D)} × ${fmt(t, 0)}) = ${sci(L)} m\n\nCriterio C(x) = 0.40 %:\n(C_s − C)/(C_s − C₀) = (${fmt(Cs, 2)} − 0.40)/(${fmt(Cs, 2)} − ${fmt(C0, 2)}) = ${fmt((Cs - crit) / (Cs - C0), 4)} = erf(z)\nz = erf⁻¹(${fmt((Cs - crit) / (Cs - C0), 4)}) = ${isNaN(xc) ? "—" : fmt(erfinv((Cs - crit) / (Cs - C0)), 4)}\nx = 2z√(Dt) = ${isNaN(xc) ? "—" : fmt(xc, 3) + " mm"}`)}
+      <p class="note">Al pasar de 900 a 1000 °C, D crece ×${fmt(DC(1000) / DC(900), 1)}: la misma capa se obtiene en ≈ ${fmt(DC(900) / DC(1000) * 100, 0)} % del tiempo.</p>`;
+  }
+  bind(el, ["cT", "ct", "cs", "c0"], draw); redraws.push(draw); draw();
+})();
+
+// ---------- T2 · Schaeffler + PREN ----------
+(function () {
+  const el = $("#s-sch");
+  const fields = [["Cr", 18.5], ["Ni", 9.0], ["Mo", 0], ["Si", 0.5], ["Mn", 1.5], ["C", 0.06], ["Nb", 0], ["N", 0.05]];
+  const presets = { "304": [18.5, 9, 0, 0.5, 1.5, 0.06, 0, 0.05], "316L": [17, 12, 2.5, 0.5, 1.5, 0.02, 0, 0.05], "2205": [22, 5.5, 3, 0.5, 1.5, 0.02, 0, 0.17],
+    "2507": [25, 7, 4, 0.5, 1.0, 0.02, 0, 0.28], "430": [17, 0, 0, 1.0, 1.0, 0.08, 0, 0.03], "410": [12.5, 0, 0, 0.5, 1.0, 0.12, 0, 0.03] };
+  const ui = shell(el, { title: "Schaeffler y PREN: del análisis químico a la microestructura", slides: "Diap. 21 · 22 · 25", hint: "Diagrama esquemático; las isolíneas indican % de ferrita.",
+    intro: "Escriba la composición (% en peso) o elija un acero. El punto se ubica en el diagrama de Schaeffler y se calcula el número PREN de resistencia a la picadura.",
+    controls: `<div class="grid-in">${fields.map(([n, v]) => `<label for="sc-${n}">% ${n}<input id="sc-${n}" type="number" step="0.01" min="0" value="${v}"></label>`).join("")}</div>
+      <label class="check"><input type="checkbox" id="sc-dl"> Incluir nitrógeno en Ni_eq (DeLong: +30 %N)</label>
+      <div class="presets">${Object.keys(presets).map(k => `<button data-k="${k}">${k}</button>`).join("")}</div>` });
+  const pl = new Plot(ui.cv, { x0: 0, x1: 40, y0: 0, y1: 32, aspect: 0.78 });
+  function draw() {
+    const v = Object.fromEntries(fields.map(([n]) => [n, Math.max(0, +$("#sc-" + n, el).value || 0)])), dl = $("#sc-dl", el).checked;
+    const cr = v.Cr + v.Mo + 1.5 * v.Si + 0.5 * v.Nb, ni = v.Ni + 30 * v.C + 0.5 * v.Mn + (dl ? 30 * v.N : 0);
+    const r = schClassify(cr, ni), pren = v.Cr + 3.3 * v.Mo + 16 * v.N;
+    pl.size(); pl.frame(ticks(0, 40, 5), ticks(0, 30, 5), "Cr_eq", "Ni_eq");
+    pl.clip(() => {
+      pl.line([[0, 18], [13, 10]]); pl.line([[0, 9], [10.5, 6.5]]); pl.line([[10.5, 6.5], [8.5, 0]]); pl.line([[10.5, 6.5], [13, 10]], P.ln, 1.2);
+      pl.line([[10.5, 6.5], [20.5, 4.6]], P.ln, 1.2); pl.line([[20.5, 4.6], [18.5, 0]]); pl.line([[13, 10], [20.5, 4.6]], P.ln, 1.2);
+      SCH.iso.forEach(([x0, y0, m, f]) => { const x1 = Math.min(40, x0 + (32 - y0) / m); pl.line([[x0, y0], [x1, y0 + m * (x1 - x0)]], P.cy, f % 100 ? 1.2 : 2);
+        pl.text(Math.min(x1, 39.3) - 0.3, Math.min(y0 + m * (Math.min(x1, 39.3) - x0), 31) - 0.8, f + " %", P.cy, "right", 11); });
+      [[5, 25, "A"], [4, 12.5, "A + M"], [3.5, 3, "M"], [14, 2, "M + F"], [33, 2.2, "F"], [31, 13, "A + F"]].forEach(([x, y, s]) => pl.text(x, y, s));
+      pl.dot(Math.min(cr, 39.5), Math.min(ni, 31.5), P.or, 8);
+    });
+    const pc = pren >= 40 ? ["ok", "apto para agua de mar"] : pren >= 32 ? ["heat", "cloruros moderados"] : ["warn", "sensible a la picadura en cloruros"];
+    ui.res.innerHTML = `<div class="state">${r.name}<small>${r.name.includes("A + F") ? `ferrita ≈ ${Math.round(r.f)} %` : "lectura cualitativa"} · Cr_eq ${fmt(cr, 2)} · Ni_eq ${fmt(ni, 2)}</small></div>
+      <div><span class="pill ${pc[0]}">PREN ${fmt(pren, 1)} · ${pc[1]}</span></div>
+      ${steps(`Cr_eq = %Cr + %Mo + 1.5·%Si + 0.5·%Nb\n      = ${v.Cr} + ${v.Mo} + 1.5(${v.Si}) + 0.5(${v.Nb}) = ${fmt(cr, 2)}\nNi_eq = %Ni + 30·%C + 0.5·%Mn${dl ? " + 30·%N" : ""}\n      = ${v.Ni} + 30(${v.C}) + 0.5(${v.Mn})${dl ? ` + 30(${v.N})` : ""} = ${fmt(ni, 2)}\n\nPREN = %Cr + 3.3·%Mo + 16·%N\n     = ${v.Cr} + 3.3(${v.Mo}) + 16(${v.N}) = ${fmt(pren, 2)}`)}
+      <p class="note">Sin nitrógeno, Schaeffler sobreestima la ferrita de los dúplex: compare 2205 con y sin la casilla de DeLong.</p>`;
+  }
+  el.querySelectorAll("input").forEach(i => i.addEventListener("input", draw));
+  el.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { presets[b.dataset.k].forEach((x, i) => $("#sc-" + fields[i][0], el).value = x); draw(); }));
+  redraws.push(draw); draw();
+})();
+
+// ---------- T2 · Polarización ----------
+(function () {
+  const el = $("#s-pol");
+  const ui = shell(el, { title: "Polarización anódica y picadura por cloruros", slides: "Diap. 25 · 26", hint: "Arrastre verticalmente sobre la gráfica para cambiar el potencial aplicado.",
+    intro: "Mueva el potencial aplicado a lo largo de la curva y aumente la concentración de cloruros: el potencial de picadura E_pit baja con Cl⁻ y sube con el PREN de la aleación.",
+    controls: slider("pE", "Potencial aplicado E", -0.7, 1.3, 0.01, 0.1, "V") + slider("pCl", "Cloruros [Cl⁻]", 0, 1, 0.01, 0.6, "M") + slider("pPR", "PREN de la aleación", 18, 45, 0.1, 18.5, "")
+      + `<div class="presets"><button data-p="18.5">304</button><button data-p="26.1">316L</button><button data-p="34.6">2205</button><button data-p="42.7">2507</button></div>` });
+  const pl = new Plot(ui.cv, { x0: -8, x1: 0, y0: -0.7, y1: 1.35, aspect: 0.72 });
+  function draw() {
+    const E = +$("#pE", el).value, cl = +$("#pCl", el).value, pr = +$("#pPR", el).value;
+    out(el, "pE", fmt(E, 2) + " V"); out(el, "pCl", fmt(cl, 2) + " M"); out(el, "pPR", fmt(pr, 1));
+    const Epit = cl > 0.001 ? Math.min(0.95, 0.9 - 0.32 * Math.log10(1 + 100 * cl) + 0.012 * (pr - 18.5)) : null;
+    const lg = polI(E, Epit), i = 10 ** lg, v = corrRate(i);
+    pl.size(); pl.frame(ticks(-8, 0, 1), ticks(-0.5, 1.25, 0.25), "log i (A/cm²)", "E (V vs ECS)", v => String(v), v => fmt(v, 2));
+    pl.clip(() => {
+      const pts = []; for (let e = -0.7; e <= 1.35; e += 0.005) pts.push([polI(e, null), e]); pl.line(pts, P.ln, 2.4);
+      if (Epit !== null) { const p2 = []; for (let e = Epit; e <= 0.95; e += 0.005) p2.push([polI(e, Epit), e]); pl.line(p2, P.or, 2.4, [6, 4]);
+        pl.hline(Epit, P.or, [2, 4]); pl.text(-7.9, Epit + 0.03, "E_pit = " + fmt(Epit, 2) + " V", P.or, "left"); }
+      pl.text(-7.9, -0.45, "ACTIVA", P.gr, "left", 13, true); pl.text(-7.9, 0.12, "PASIVA", P.gr, "left", 13, true); pl.text(-7.9, 1.2, "TRANSPASIVA", P.gr, "left", 13, true);
+      pl.hline(E, "rgba(126,214,165,.5)", [3, 3]); pl.dot(lg, E, P.gr, 7);
+    });
+    const st = E < -0.12 && lg > -5.5 && E > -0.55 ? ["Disolución activa", "warn"] : E <= -0.55 ? ["Cerca de E_corr (activo)", "heat"] : E > 0.95 ? ["Transpasiva: Cr³⁺ → Cr⁶⁺", "warn"] : Epit !== null && E > Epit ? ["Picadura estable", "warn"] : ["Pasiva", "ok"];
+    ui.res.innerHTML = `<div class="state">${st[0]}<small>i = ${sci(i)} A/cm² · v ≈ ${v >= 1000 ? fmt(v / 1000, 1) + " mm/año" : fmt(v, 1) + " µm/año"}</small></div>
+      <div><span class="pill ${st[1]}">${st[1] === "ok" ? "PELÍCULA PROTECTORA" : "PELÍCULA ROTA O AUSENTE"}</span></div>
+      ${steps(`E_pit ≈ 0.90 − 0.32·log(1 + 100[Cl⁻]) + 0.012(PREN − 18.5)\n      = ${Epit === null ? "sin cloruros: no hay picadura" : fmt(Epit, 3) + " V"}\n\nVelocidad de corrosión (Faraday), Fe: M = 55.85, n = 2, ρ = 7.9 g/cm³\nv = i·M/(n·F·ρ) = (${sci(i)} × 55.85)/(2 × 96 485 × 7.9)\n  = ${sci(i * 55.85 / (2 * F * 7.9))} cm/s\n  = ${fmt(v, 2)} µm/año`)}
+      <p class="note">La relación E_pit–[Cl⁻] es una regla didáctica que reproduce la tendencia; el E_pit real se mide en ensayos potenciodinámicos (ASTM G61).</p>`;
+  }
+  bind(el, ["pE", "pCl", "pPR"], draw);
+  el.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { $("#pPR", el).value = b.dataset.p; draw(); }));
+  pl.drag((x, y) => { $("#pE", el).value = y.toFixed(2); draw(); }); redraws.push(draw); draw();
+})();
+
+// ---------- T3 · Al–Cu ----------
+phaseSim($("#s-alcu"), {
+  id: "al", title: "Diagrama Al–Cu: ventana de solubilización", slides: "Diap. 41 · 42", aspect: 0.66,
+  intro: "Para endurecer por precipitación hay que disolver todo el Cu en α sin fundir el eutéctico. Elija %Cu y temperatura: el simulador indica si está dentro de la ventana y cuánta θ hay en equilibrio.",
+  clabel: "Cobre", cunit: "% Cu", x0: 0, x1: 12, cstep: 0.05, c0: 4.0, y0: 150, y1: 700, T0: 400, xstep: 2, ystep: 100, xlabel: "Composición (% en peso de Cu)",
+  presets: [["4 %Cu · 400 °C", 4, 400], ["4 %Cu · 520 °C (solubilizado)", 4, 520], ["4 %Cu · 20 °C", 4, 151], ["4.4 %Cu · 560 °C", 4.4, 560]],
+  classify: alcuClassify,
+  drawLines(p) { p.line(ALCU.LIQ); p.line(ALCU.SOLI); p.line(ALCU.SOLV.slice(1), P.cy, 2.4); p.line([[5.65, 548], [12, 548]]);
+    p.text(11.8, 556, "548 °C → eutéctico a 33.2 % Cu", P.mu, "right", 11); p.text(11.8, 480, "θ (Al₂Cu) a ≈ 54 % Cu →", P.mu, "right", 11); },
+  labels: [[1.2, 450, "α"], [7, 320, "α + θ"], [8, 650, "L"], [8, 585, "α + L"]],
+  microText: () => "",
+  extra: (c, T) => { const Ts = interp(ALCU.SOLV, Math.min(c, 5.65)); const ok = c <= 5.65 && T >= Ts && T < 548;
+    return `<div><span class="pill ${ok ? "ok" : T >= 548 ? "warn" : "heat"}">${ok ? "DENTRO DE LA VENTANA DE SOLUBILIZACIÓN" : T >= 548 && c > 0.5 ? "RIESGO DE QUEMADO (LÍQUIDO EN LÍMITES)" : c > 5.65 ? "NO SE PUEDE DISOLVER TODO EL Cu" : "θ SIN DISOLVER"}</span></div>
+      <p class="note">${c <= 5.65 ? `Solvus para ${fmt(c, 2)} % Cu ≈ ${Math.round(Ts)} °C → solubilizar entre ${Math.round(Ts)} y 548 °C.` : "Más de 5.65 % Cu supera la solubilidad máxima: quedará θ aun en el solubilizado."}</p>`; },
+});
+
+// ---------- T3 · Envejecimiento ----------
+(function () {
+  const el = $("#s-age");
+  const ui = shell(el, { title: "Envejecimiento artificial: tiempo al pico", slides: "Diap. 41 · 43 · 44", hint: "Curvas grises: 150, 190 y 230 °C. La curva naranja corresponde a la temperatura elegida.",
+    intro: "A mayor temperatura el pico de dureza llega antes pero es más bajo. El tiempo al pico escala con exp(Q/RT); pasado el pico, los precipitados engrosan y el mecanismo de Orowan ablanda la aleación.",
+    controls: slider("aT", "Temperatura de envejecimiento", 120, 250, 1, 175, "°C") + slider("at", "Tiempo (escala log)", -2, 3, 0.01, 1, "h") });
+  const pl = new Plot(ui.cv, { x0: 0.01, x1: 1000, xlog: true, y0: 60, y1: 150, aspect: 0.6 });
+  function draw() {
+    const T = +$("#aT", el).value, th = 10 ** +$("#at", el).value, a = aging(T, th);
+    out(el, "aT", T + " °C"); out(el, "at", th < 1 ? fmt(th * 60, 0) + " min" : fmt(th, th < 10 ? 1 : 0) + " h");
+    pl.size(); pl.frame([0.01, 0.1, 1, 10, 100, 1000], ticks(60, 150, 10), "Tiempo (h, escala log)", "Dureza (HB)", v => String(v));
+    pl.clip(() => { [150, 190, 230].forEach(t => pl.fn(x => aging(t, x).H, 0.01, 1000, "rgba(157,185,214,.45)", 1.4, [4, 4]));
+      pl.fn(x => aging(T, x).H, 0.01, 1000, P.or, 3); pl.line([[a.tp, 60], [a.tp, a.Hp]], P.gr, 1.2, [3, 3]); pl.dot(th, a.H, P.gr, 7); });
+    const stage = a.x < -0.35 ? ["Subenvejecido", "heat", "zonas GP y θ″ coherentes que se cortan"] : a.x > 0.35 ? ["Sobreenvejecido", "warn", "θ′ → θ (Al₂Cu) incoherente; rodeo de Orowan"] : ["Pico de dureza", "ok", "θ″/θ′: transición corte → rodeo"];
+    const Lr = 100 * Math.max(1, 10 ** (Math.max(0, a.x) * 0.35));
+    ui.res.innerHTML = `<div class="state">${stage[0]}<small>≈ ${Math.round(a.H)} HB · pico ${Math.round(a.Hp)} HB a ${a.tp < 1 ? fmt(a.tp * 60, 0) + " min" : fmt(a.tp, 1) + " h"}</small></div>
+      <div><span class="pill ${stage[1]}">${stage[2].toUpperCase()}</span></div>
+      ${steps(`t_pico ∝ exp(Q/RT): referencia 8 h a 190 °C (463 K), Q = 130 kJ/mol\nT = ${T} °C = ${fmt(T + 273.15, 2)} K\n1/T − 1/463 = ${sci(1 / (T + 273.15) - 1 / 463, 3)} K⁻¹\nexponente = (130 000/8.314) × ${sci(1 / (T + 273.15) - 1 / 463, 3)} = ${fmt(130000 / R * (1 / (T + 273.15) - 1 / 463), 3)}\nt_pico = 8 × e^(${fmt(130000 / R * (1 / (T + 273.15) - 1 / 463), 3)}) = ${fmt(a.tp, 2)} h\n\nOrowan (sobreenvejecido): Δσ_y = M·G·b/L = 3.06 × 7.44 N/m / L\nL ≈ ${Math.round(Lr)} nm → Δσ_y ≈ ${Math.round(3.06 * 7.44 / (Lr * 1e-9) / 1e6)} MPa`)}`;
+  }
+  bind(el, ["aT", "at"], draw); pl.drag((x) => { $("#at", el).value = Math.log10(x).toFixed(2); draw(); }); redraws.push(draw); draw();
+})();
+
+// ---------- T3 · Densidad y panel ligero ----------
+(function () {
+  const el = $("#s-dens");
+  const db = { Al: 2.70, Cu: 8.96, Mg: 1.74, Mn: 7.44, Zn: 7.13, Si: 2.33, Cr: 7.19, Ti: 4.51, V: 6.11 };
+  const alloys = { "2024": { c: { Al: 93.5, Cu: 4.4, Mg: 1.5, Mn: 0.6 }, E: 73.1, real: 2.78 }, "6061": { c: { Al: 97.92, Mg: 1.0, Si: 0.6, Cu: 0.28, Cr: 0.2 }, E: 68.9, real: 2.70 },
+    "7075": { c: { Al: 90.07, Zn: 5.6, Mg: 2.5, Cu: 1.6, Cr: 0.23 }, E: 71.7, real: 2.81 }, "AZ91": { c: { Mg: 90, Al: 9, Zn: 1 }, E: 45, real: 1.81 },
+    "Ti-6Al-4V": { c: { Ti: 90, Al: 6, V: 4 }, E: 114, real: 4.43 }, "Latón 70/30": { c: { Cu: 70, Zn: 30 }, E: 110, real: 8.53 } };
+  const ui = shell(el, { title: "Densidad teórica y panel de igual rigidez", slides: "Diap. 36 · 37 · 38 · 45 · 52", hint: "Barras: fracción del volumen específico que aporta cada elemento.",
+    intro: "La densidad de una aleación se calcula con la regla inversa 1/ρ = Σ wᵢ/ρᵢ. Edite la composición y compare con la media aritmética errónea; luego vea cuánta masa ahorra un panel de igual rigidez frente al acero.",
+    controls: `<div class="ctl"><label for="dsel">Aleación</label><select id="dsel">${Object.keys(alloys).map(k => `<option>${k}</option>`).join("")}</select></div><div class="grid-in" id="dcomp"></div>` });
+  ui.cv.parentElement.innerHTML = `<div id="dviz" class="bars"></div><p class="hint">Barras: fracción del volumen específico que aporta cada elemento.</p>`;
+  const sel = $("#dsel", el);
+  function load() { const a = alloys[sel.value]; $("#dcomp", el).innerHTML = Object.entries(a.c).map(([k, v]) => `<label for="dc-${k}">% ${k}<input id="dc-${k}" type="number" step="0.01" min="0" value="${v}"></label>`).join("");
+    el.querySelectorAll("#dcomp input").forEach(i => i.addEventListener("input", draw)); draw(); }
+  function draw() {
+    const a = alloys[sel.value]; const comp = Object.keys(a.c).map(k => [k, Math.max(0, +$("#dc-" + k, el).value || 0)]); const tot = comp.reduce((s, x) => s + x[1], 0) || 1;
+    const terms = comp.map(([k, w]) => [k, w / tot, db[k], (w / tot) / db[k]]); const S = terms.reduce((s, t) => s + t[3], 0), rho = 1 / S, ar = terms.reduce((s, t) => s + t[1] * t[2], 0);
+    const tr = Math.cbrt(207 / a.E), mr = rho / 7.85 * tr;
+    $("#dviz", el).innerHTML = `<div class="state" style="font-size:19px">Volumen específico por elemento</div>` + terms.map(t => `<div class="bar"><span>${t[0]} (${fmt(t[1] * 100, 2)} %)</span><div class="track"><div class="fill" style="width:${t[3] / S * 100}%"></div></div><b>${pct(t[3] / S)}</b></div>`).join("")
+      + `<div class="bar" style="margin-top:10px"><span>ρ regla inversa</span><div class="track"><div class="fill" style="width:${rho / 9 * 100}%"></div></div><b>${fmt(rho, 3)}</b></div>`
+      + `<div class="bar"><span>ρ media Σwᵢρᵢ</span><div class="track"><div class="fill alt" style="width:${ar / 9 * 100}%"></div></div><b>${fmt(ar, 3)}</b></div>`
+      + `<div class="bar"><span>ρ medida</span><div class="track"><div class="fill" style="width:${a.real / 9 * 100}%;opacity:.55"></div></div><b>${fmt(a.real, 2)}</b></div>`;
+    ui.res.innerHTML = `<div class="state">ρ = ${fmt(rho, 3)} g/cm³<small>medida ≈ ${fmt(a.real, 2)} g/cm³ (${fmt((rho / a.real - 1) * 100, 1)} %) · media aritmética ${fmt(ar, 3)} (${fmt((ar / rho - 1) * 100, 1)} %)</small></div>
+      <div><span class="pill ${mr < 1 ? "ok" : "warn"}">PANEL DE IGUAL RIGIDEZ: ${mr < 1 ? "AHORRA " + fmt((1 - mr) * 100, 0) + " % DE MASA" : "PESA " + fmt((mr - 1) * 100, 0) + " % MÁS"} QUE EL ACERO</span></div>
+      ${steps(terms.map(t => `${t[0]}: ${fmt(t[1], 4)}/${fmt(t[2], 2)} = ${fmt(t[3], 5)}`).join("\n") + `\nΣ wᵢ/ρᵢ = ${fmt(S, 5)} cm³/g\nρ = 1/${fmt(S, 5)} = ${fmt(rho, 3)} g/cm³${Math.abs(tot - 100) > 0.01 ? `\n(composición normalizada: suma ${fmt(tot, 2)} %)` : ""}\n\nPanel: t/t_acero = (E_acero/E)^(1/3) = (207/${a.E})^(1/3) = ${fmt(tr, 3)}\nm/m_acero = (ρ/7.85)(t/t_acero) = (${fmt(rho, 3)}/7.85)(${fmt(tr, 3)}) = ${fmt(mr, 3)}`)}`;
+  }
+  sel.addEventListener("change", load); load(); redraws.push(draw);
+})();
+
+// ---------- T4 · Pourbaix ----------
+(function () {
+  const el = $("#s-pour");
+  const ui = shell(el, { title: "Diagrama de Pourbaix del cobre", slides: "Diap. 56 · 57", hint: "Clic o arrastre sobre el diagrama para elegir pH y potencial. Líneas discontinuas: estabilidad del agua.",
+    intro: "Las fronteras se recalculan con la actividad de las especies disueltas. Al bajar la concentración, el campo de corrosión crece; al subirla, el cobre gana zona de inmunidad.",
+    controls: slider("pL", "Actividad de iones Cu (log)", -8, 0, 0.5, -6, "") + slider("ppH", "pH", 0, 14, 0.05, 6, "") + slider("pEv", "Potencial E", -0.8, 1.6, 0.01, 0.3, "V vs EEH")
+      + `<div class="presets"><button data-p="1,0.6">Ácido oxidante</button><button data-p="7,0.0">Agua neutra desaireada</button><button data-p="9,0.6">Agua alcalina aireada</button><button data-p="13.5,0.8">Muy alcalino</button></div>` });
+  const pl = new Plot(ui.cv, { x0: 0, x1: 14, y0: -0.8, y1: 1.6, aspect: 0.74 });
+  const colors = { "Cu": "rgba(126,214,165,.30)", "Cu²⁺": "rgba(245,158,59,.30)", "Cu₂O": "rgba(92,200,240,.18)", "CuO": "rgba(92,200,240,.34)", "HCuO₂⁻": "rgba(242,124,143,.32)" };
+  function draw() {
+    const L = +$("#pL", el).value, pH = +$("#ppH", el).value, E = +$("#pEv", el).value;
+    out(el, "pL", "10^" + L + " M"); out(el, "ppH", fmt(pH, 2)); out(el, "pEv", fmt(E, 2) + " V");
+    pl.size(); pl.frame(ticks(0, 14, 2), ticks(-0.8, 1.6, 0.4), "pH", "E (V vs EEH)", v => String(v), v => fmt(v, 1));
+    const P0 = pourbaix(L), l = P0.lines;
+    pl.clip(() => {
+      const c = pl.ctx, cell = 4, acc = {};
+      for (let px = pl.l; px < pl.W - pl.r; px += cell) for (let py = pl.t; py < pl.H - pl.b; py += cell) {
+        const s = pbClassify(pl.ix(px + cell / 2), pl.iy(py + cell / 2), L)[0]; c.fillStyle = colors[s]; c.fillRect(px, py, cell, cell);
+        (acc[s] ||= [0, 0, 0]); acc[s][0] += px; acc[s][1] += py; acc[s][2]++; }
+      pl.line([[0, 0], [14, -0.8288]], P.mu, 1.3, [5, 4]); pl.line([[0, 1.229], [14, 1.229 - 0.8288]], P.mu, 1.3, [5, 4]);
+      const a = Math.max(0, Math.min(14, P0.pt1)), b = Math.max(0, Math.min(14, P0.pt2)), d = Math.min(14, P0.pa);
+      pl.line([[0, l.cu2cu()], [a, l.cu2cu()]]); pl.line([[a, l.cu2ocu(a)], [14, l.cu2ocu(14)]]); pl.line([[a, l.cu2cu2o(a)], [b, l.cu2cu2o(b)]]);
+      pl.line([[b, l.cuocu2o(b)], [d, l.cuocu2o(d)]]); pl.line([[b, l.cu2cu2o(b)], [b, 1.6]]);
+      if (P0.pa < 14) { pl.line([[d, l.cuocu2o(d)], [d, 1.6]]); pl.line([[d, l.hcu2o(d)], [14, l.hcu2o(14)]]); }
+      Object.entries(acc).forEach(([s, [x, y, n]]) => { if (n > 60) { c.fillStyle = P.ln; c.font = `600 ${pl.fs + 2}px Source Sans 3, sans-serif`; c.textAlign = "center"; c.fillText(s, x / n, y / n); } });
+      pl.dot(pH, E, P.or, 8);
+    });
+    const [sp, st] = pbClassify(pH, E, L);
+    const eq = { "Cu": `Cu²⁺ + 2e⁻ ⇌ Cu: E = 0.337 + 0.0296·log[Cu²⁺]\n  = 0.337 + 0.0296(${L}) = ${fmt(l.cu2cu(), 3)} V\nCu₂O + 2H⁺ + 2e⁻ ⇌ 2Cu + H₂O: E = 0.471 − 0.0592·pH = ${fmt(l.cu2ocu(pH), 3)} V`,
+      "Cu²⁺": `CuO + 2H⁺ ⇌ Cu²⁺ + H₂O: log[Cu²⁺] = 7.89 − 2pH\n  → frontera pH = (7.89 − (${L}))/2 = ${fmt(P0.pt2, 2)}\nPunto triple Cu/Cu²⁺/Cu₂O: pH = (0.134 − 0.0296·L)/0.0592 = ${fmt(P0.pt1, 2)}`,
+      "Cu₂O": `2CuO + 2H⁺ + 2e⁻ ⇌ Cu₂O + H₂O: E = 0.669 − 0.0592·pH = ${fmt(l.cuocu2o(pH), 3)} V\n2Cu²⁺ + H₂O + 2e⁻ ⇌ Cu₂O + 2H⁺: E = 0.203 + 0.0592·pH + 0.0592·L = ${fmt(l.cu2cu2o(pH), 3)} V`,
+      "CuO": `2CuO + 2H⁺ + 2e⁻ ⇌ Cu₂O + H₂O: E = 0.669 − 0.0592·pH = ${fmt(l.cuocu2o(pH), 3)} V\nCuO + H₂O ⇌ HCuO₂⁻ + H⁺: pH = 18.83 + L = ${fmt(P0.pa, 2)}`,
+      "HCuO₂⁻": `CuO + H₂O ⇌ HCuO₂⁻ + H⁺: log[HCuO₂⁻] = −18.83 + pH\n  → frontera pH = 18.83 + (${L}) = ${fmt(P0.pa, 2)}` }[sp];
+    const water = E > 1.229 - 0.0592 * pH ? "Sobre la línea (b): el agua se oxida a O₂." : E < -0.0592 * pH ? "Bajo la línea (a): el agua se reduce a H₂." : "Dentro de la estabilidad del agua.";
+    ui.res.innerHTML = `<div class="state">${sp}<small>pH ${fmt(pH, 2)} · E = ${fmt(E, 2)} V · ${water}</small></div>
+      <div><span class="pill ${st === "Inmunidad" ? "ok" : st === "Pasividad" ? "heat" : "warn"}">${st.toUpperCase()}</span></div>${steps(eq)}`;
+  }
+  bind(el, ["pL", "ppH", "pEv"], draw);
+  el.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { const [a, c] = b.dataset.p.split(","); $("#ppH", el).value = a; $("#pEv", el).value = c; draw(); }));
+  pl.drag((x, y) => { $("#ppH", el).value = x.toFixed(2); $("#pEv", el).value = y.toFixed(2); draw(); }); redraws.push(draw); draw();
+})();
+
+// ---------- T4 · Pila Zn–Cu ----------
+(function () {
+  const el = $("#s-cell");
+  const ui = shell(el, { title: "Pila Zn–Cu y ecuación de Nernst", slides: "Diap. 54", hint: "La velocidad de los electrones es proporcional al potencial de la celda.",
+    intro: "Cambie las concentraciones de Zn²⁺ y Cu²⁺ y la temperatura. El potencial cae cuando el ánodo acumula Zn²⁺ o el cátodo se queda sin Cu²⁺; ΔG = −nFE indica cuánta energía entrega la reacción.",
+    controls: slider("zn", "[Zn²⁺] (log)", -4, 1, 0.1, 0, "M") + slider("cu", "[Cu²⁺] (log)", -6, 1, 0.1, -2, "M") + slider("tc", "Temperatura", 0, 80, 1, 25, "°C") });
+  const cv = ui.cv, ctx = cv.getContext("2d"); let W, H, phase = 0, raf, E = 1;
+  function size() { const w = cv.clientWidth || 600, h = Math.round(w * 0.56), d = devicePixelRatio || 1; cv.width = w * d; cv.height = h * d; cv.style.height = h + "px"; ctx.setTransform(d, 0, 0, d, 0, 0); W = w; H = h; }
+  function scene() {
+    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H); const s = W / 600;
+    const lZn = +$("#zn", el).value, lCu = +$("#cu", el).value;
+    [[60, "Zn", "#9DB9D6", lZn, "ánodo (−)", P.or], [360, "Cu", "#D88A55", lCu, "cátodo (+)", P.gr]].forEach(([x, m, col, lg, role, rc]) => {
+      ctx.fillStyle = `rgba(92,200,240,${0.10 + 0.12 * (lg + 6) / 7})`; ctx.fillRect(x * s, 150 * s, 180 * s, 150 * s);
+      ctx.strokeStyle = P.mu; ctx.lineWidth = 1.5; ctx.strokeRect(x * s, 150 * s, 180 * s, 150 * s);
+      ctx.fillStyle = col; ctx.fillRect((x + 70) * s, 95 * s, 40 * s, 175 * s);
+      ctx.fillStyle = rc; ctx.font = `600 ${14 * s}px Source Sans 3, sans-serif`; ctx.textAlign = "center"; ctx.fillText(`${m} · ${role}`, (x + 90) * s, 85 * s);
+      ctx.fillStyle = P.ln; ctx.font = `${12.5 * s}px JetBrains Mono, monospace`; ctx.fillText(`[${m}²⁺] = ${sci(10 ** lg, 1)} M`, (x + 90) * s, 292 * s);
+    });
+    ctx.strokeStyle = P.ln; ctx.globalAlpha = .6; ctx.lineWidth = 8 * s; ctx.beginPath(); ctx.moveTo(200 * s, 165 * s); ctx.lineTo(200 * s, 135 * s); ctx.lineTo(400 * s, 135 * s); ctx.lineTo(400 * s, 165 * s); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = P.mu; ctx.font = `${11 * s}px Source Sans 3, sans-serif`; ctx.fillText("puente salino (K⁺ / NO₃⁻)", 300 * s, 125 * s);
+    ctx.strokeStyle = P.ln; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(150 * s, 95 * s); ctx.lineTo(150 * s, 40 * s); ctx.lineTo(450 * s, 40 * s); ctx.lineTo(450 * s, 95 * s); ctx.stroke();
+    ctx.fillStyle = P.bg; ctx.strokeStyle = P.cy; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(300 * s, 40 * s, 24 * s, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = P.cy; ctx.font = `600 ${13 * s}px JetBrains Mono, monospace`; ctx.fillText(fmt(E, 3) + " V", 300 * s, 45 * s);
+    const path = [[150, 95], [150, 40], [276, 40], [324, 40], [450, 40], [450, 95]], segs = []; let tot = 0;
+    for (let i = 1; i < path.length; i++) { const L = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); segs.push([path[i - 1], path[i], L]); tot += L; }
+    ctx.fillStyle = P.or;
+    if (E > 0) for (let k = 0; k < 9; k++) { let d = ((phase + k / 9) % 1) * tot;
+      for (const [a, b, L] of segs) { if (d <= L) { const f = d / L; ctx.beginPath(); ctx.arc((a[0] + (b[0] - a[0]) * f) * s, (a[1] + (b[1] - a[1]) * f) * s, 4 * s, 0, 7); ctx.fill(); break; } d -= L; } }
+    ctx.fillStyle = P.or; ctx.font = `600 ${12 * s}px Source Sans 3, sans-serif`; ctx.textAlign = "left"; ctx.fillText("e⁻ →", 168 * s, 30 * s);
+  }
+  function draw() {
+    const lZn = +$("#zn", el).value, lCu = +$("#cu", el).value, T = +$("#tc", el).value, TK = T + 273.15;
+    out(el, "zn", sci(10 ** lZn, 1) + " M"); out(el, "cu", sci(10 ** lCu, 1) + " M"); out(el, "tc", T + " °C");
+    const k = R * TK / (2 * F) * Math.log(10), Q = 10 ** (lZn - lCu); E = 1.100 - k * Math.log10(Q); const dG = -2 * F * E / 1000;
+    size(); scene();
+    ui.res.innerHTML = `<div class="state">E = ${fmt(E, 3)} V<small>ΔG = ${fmt(dG, 1)} kJ/mol · ${E > 0 ? "reacción espontánea: el Zn se corroe" : "sin fuerza impulsora"}</small></div>
+      ${steps(`Zn + Cu²⁺ → Zn²⁺ + Cu   (n = 2)\nE° = 0.337 − (−0.763) = 1.100 V\nQ = [Zn²⁺]/[Cu²⁺] = ${sci(10 ** lZn, 2)}/${sci(10 ** lCu, 2)} = ${sci(Q, 2)}\n2.303RT/nF = 2.303 × 8.314 × ${fmt(TK, 2)}/(2 × 96 485) = ${fmt(k, 5)} V\nE = 1.100 − ${fmt(k, 5)} × log(${sci(Q, 2)})\n  = 1.100 − ${fmt(k, 5)} × (${fmt(Math.log10(Q), 2)}) = ${fmt(E, 4)} V\nΔG = −nFE = −2 × 96 485 × ${fmt(E, 4)} = ${fmt(dG, 1)} kJ/mol`)}
+      <p class="note">Valores de la diapositiva 54: [Zn²⁺] = 1 M, [Cu²⁺] = 0.01 M, 25 °C → E = 1.041 V.</p>`;
+  }
+  function loop() { phase = (phase + 0.0035 * Math.max(0, E)) % 1; scene(); raf = requestAnimationFrame(loop); }
+  bind(el, ["zn", "cu", "tc"], draw); redraws.push(draw); draw(); if (!reduceMotion) loop();
+})();
+
+// ---------- T4 · Pb–Sn ----------
+phaseSim($("#s-pbsn"), {
+  id: "ps", title: "Soldaduras Pb–Sn: diagrama eutéctico", slides: "Diap. 58 · 60", aspect: 0.66,
+  intro: "Compare la soldadura 40Sn–60Pb (intervalo pastoso amplio) con la casi eutéctica 63Sn–37Pb. Bajo 183 °C el simulador separa α primaria y eutéctico.",
+  clabel: "Estaño", cunit: "% Sn", x0: 0, x1: 100, cstep: 0.1, c0: 40, y0: 0, y1: 350, T0: 182, xstep: 20, ystep: 50, xlabel: "Composición (% en peso de Sn)",
+  presets: [["40Sn–60Pb · 182 °C", 40, 182], ["40Sn–60Pb · 220 °C", 40, 220], ["61.9 %Sn · 182 °C", 61.9, 182], ["63Sn · 190 °C", 63, 190], ["90 %Sn · 150 °C", 90, 150]],
+  classify: pbsnClassify,
+  drawLines(p) { p.line(PBSN.LL); p.line(PBSN.LR); p.line(PBSN.SA); p.line(PBSN.SB); p.line([[18.3, 183], [97.8, 183]]); p.line(PBSN.VA.slice(1), P.cy); p.line(PBSN.VB.slice(0, 3), P.cy); },
+  labels: [[50, 300, "L"], [6, 240, "α"], [27, 225, "α + L"], [85, 197, "β + L"], [55, 90, "α + β"]],
+  microText: (c, r) => `Microconstituyentes (palanca respecto al eutéctico 61.9 %):\n${r.micro.map(m => `${m[0]} = ${fmt(m[1], 3)}`).join("\n")}`,
+  extra: (c) => { const liq = c <= 61.9 ? interp(PBSN.LL, c) : interp(PBSN.LR, c); const sol = c < 18.3 ? interp(PBSN.SA, c) : c > 97.8 ? interp(PBSN.SB, c) : 183;
+    return `<p class="note">Intervalo pastoso: ${Math.round(sol)}–${Math.round(liq)} °C (${Math.round(liq - sol)} °C). ${liq - sol < 5 ? "Funde casi a una sola temperatura: ideal para electrónica." : "Útil para rellenar uniones de tubería."}</p>`; },
+});
+
+// ===== Pestañas =====
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+function show(id) { tabs.forEach(t => { const on = t.id === id; t.setAttribute("aria-selected", on); $("#" + t.getAttribute("aria-controls")).hidden = !on; });
+  try { localStorage.setItem("lab-tab", id); } catch (e) {} redraws.forEach(f => f()); }
+tabs.forEach(t => t.addEventListener("click", () => show(t.id)));
+tabs.forEach((t, i) => t.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); show(n.id); } }));
+const hashMap = { aceros: "tab-t1", inoxidables: "tab-t2", ligeros: "tab-t3", pesados: "tab-t4" };
+let start = hashMap[location.hash.slice(1)]; try { start ||= localStorage.getItem("lab-tab"); } catch (e) {}
+if (start && $("#" + start)) show(start);
+if (document.fonts) document.fonts.ready.then(() => redraws.forEach(f => f()));
+</script>
